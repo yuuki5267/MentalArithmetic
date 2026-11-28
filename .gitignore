@@ -1,15 +1,17 @@
 *.iml
 .gradle
 /local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+local.properties
 .DS_Store
 /build
 /captures
 .externalNativeBuild
 .cxx
-local.properties
+
+# Android Studio settings are machine-specific; Gradle files are the source of truth
+# and the IDE regenerates .idea/ on import.
+/.idea/
+
+# Built APK/AAB output (publish binaries via GitHub Releases instead)
+/app/release/
+/app/debug/

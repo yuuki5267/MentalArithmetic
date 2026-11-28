@@ -8,7 +8,7 @@
     android:orientation="vertical"
     android:padding="10dp">
 
-    <android.support.constraint.ConstraintLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         tools:context=".Setting">
@@ -89,5 +89,16 @@
             app:layout_constraintTop_toBottomOf="@+id/spinner_gameplay"
             />
 
-    </android.support.constraint.ConstraintLayout>
+        <Button
+            android:id="@+id/return_setting"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Return to Main Menu"
+            android:layout_marginTop="32dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/submit_setting"
+            />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
 </ScrollView>
