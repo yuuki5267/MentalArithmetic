@@ -1,19 +1,10 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Theme.MentalArithmetic" parent="Theme.AppCompat.Light.DarkActionBar">
-        <!-- Primary brand color. -->
-        <item name="colorPrimary">@color/purple_500</item>
-        <item name="colorPrimaryDark">@color/purple_700</item>
-        <item name="colorAccent">@color/teal_200</item>
-        <!-- Customize your theme here. -->
+<resources>
+    <!--
+        Window theme only: all UI is drawn by Compose (see ui/theme). This styles what Android shows
+        before Compose draws its first frame, so the app opens on its own pastel instead of a flash.
+        A built-in platform theme, so no AppCompat library is needed.
+    -->
+    <style name="Theme.MentalArithmetic" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
     </style>
-
-    <style name="Theme.MentalArithmetic.NoActionBar">
-        <item name="windowActionBar">false</item>
-        <item name="windowNoTitle">true</item>
-    </style>
-
-    <style name="Theme.MentalArithmetic.AppBarOverlay" parent="ThemeOverlay.AppCompat.Dark.ActionBar" />
-
-    <style name="Theme.MentalArithmetic.PopupOverlay" parent="ThemeOverlay.AppCompat.Light" />
 </resources>

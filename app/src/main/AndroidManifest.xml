@@ -10,15 +10,12 @@
         android:theme="@style/Theme.MentalArithmetic">
         <activity
             android:name=".SettingsActivity"
-            android:exported="false"
-            android:theme="@style/Theme.MentalArithmetic.NoActionBar" />
+            android:exported="false" />
         <activity
             android:name=".GameActivity"
-            android:exported="false"
-            android:theme="@style/Theme.MentalArithmetic.NoActionBar" />
+            android:exported="false" />
         <activity
             android:name=".MainActivity"
-            android:theme="@style/Theme.MentalArithmetic.NoActionBar"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
