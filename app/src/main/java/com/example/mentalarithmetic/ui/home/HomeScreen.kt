@@ -35,8 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -58,6 +56,8 @@ import com.example.mentalarithmetic.ui.motion.rememberReducedMotion
 import com.example.mentalarithmetic.ui.motion.staggeredEntrance
 import com.example.mentalarithmetic.ui.motion.staggeredEntranceEnd
 import com.example.mentalarithmetic.ui.theme.MentalArithmeticTheme
+import com.example.mentalarithmetic.ui.theme.playfulBackground
+import com.example.mentalarithmetic.ui.theme.playfulRaised
 
 /** Number of elements that take part in the entrance animation (logo, title, tagline, chips, buttons). */
 private const val ENTRANCE_ITEMS = 6
@@ -87,12 +87,8 @@ fun HomeScreen(
     }
     val progress = { entrance.value }
 
-    val colors = MaterialTheme.colorScheme
-    // Pastel wash of the brand colour; derived from theme roles so dark mode follows automatically.
-    val background = lerp(colors.surface, colors.primaryContainer, 0.75f)
-    // Chips and the secondary button sit slightly above the background: white on the light pastel,
-    // a lighter purple wash on the dark one (pure surface colours look like holes there).
-    val raised = if (background.luminance() > 0.5f) colors.surfaceContainerLowest else lerp(background, Color.White, 0.14f)
+    val background = MaterialTheme.colorScheme.playfulBackground
+    val raised = MaterialTheme.colorScheme.playfulRaised
 
     Scaffold(modifier = modifier, containerColor = background) { innerPadding ->
         Box(Modifier.fillMaxSize()) {

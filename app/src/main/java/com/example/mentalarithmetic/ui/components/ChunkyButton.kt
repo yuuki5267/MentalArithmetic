@@ -40,20 +40,26 @@ import androidx.compose.ui.unit.dp
 fun ChunkyButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     containerColor: Color = MaterialTheme.colorScheme.tertiary,
     contentColor: Color = MaterialTheme.colorScheme.onTertiary,
     depth: Dp = 5.dp,
     shape: Shape = RoundedCornerShape(20.dp),
+    minHeight: Dp = 56.dp,
+    contentPadding: Dp = 24.dp,
     content: @Composable RowScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    // A disabled button rests "pressed in", so it reads as unavailable even without colour.
     val pressOffset = animateDpAsState(
-        targetValue = if (pressed) depth else 0.dp,
+        targetValue = if (pressed || !enabled) depth else 0.dp,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessHigh),
         label = "chunkyPress",
     )
-    val edgeColor = lerp(containerColor, Color.Black, 0.3f)
+    val face = if (enabled) containerColor else lerp(containerColor, MaterialTheme.colorScheme.surface, 0.55f)
+    val faceContent = if (enabled) contentColor else contentColor.copy(alpha = 0.5f)
+    val edgeColor = lerp(face, Color.Black, 0.3f)
 
     Box(modifier) {
         // The edge: same shape, darker, peeking out `depth` below the face.
@@ -65,9 +71,10 @@ fun ChunkyButton(
         )
         Surface(
             onClick = onClick,
+            enabled = enabled,
             shape = shape,
-            color = containerColor,
-            contentColor = contentColor,
+            color = face,
+            contentColor = faceContent,
             interactionSource = interactionSource,
             modifier = Modifier
                 .fillMaxWidth()
@@ -77,8 +84,8 @@ fun ChunkyButton(
         ) {
             Row(
                 modifier = Modifier
-                    .defaultMinSize(minHeight = 56.dp)
-                    .padding(horizontal = 24.dp),
+                    .defaultMinSize(minHeight = minHeight)
+                    .padding(horizontal = contentPadding),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
                 content = content,

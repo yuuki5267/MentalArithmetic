@@ -1,6 +1,7 @@
 package com.example.mentalarithmetic.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class GameSettingsTest {
@@ -26,10 +27,16 @@ class GameSettingsTest {
     }
 
     @Test
-    fun `every mode round-trips through its stored value`() {
-        GameMode.entries.forEach { mode ->
+    fun `every available mode round-trips through its stored value`() {
+        GameMode.entries.filter { it.isAvailable }.forEach { mode ->
             assertEquals(mode, GameMode.fromStored(mode.storedValue))
         }
+    }
+
+    @Test
+    fun `coming-soon modes are not loaded even if stored`() {
+        assertEquals(GameMode.AdditionOnly, GameMode.fromStored(GameMode.Multiplication.storedValue))
+        assertEquals(GameMode.AdditionOnly, GameMode.fromStored(GameMode.Division.storedValue))
     }
 
     @Test
@@ -39,10 +46,19 @@ class GameSettingsTest {
     }
 
     @Test
-    fun `stored values match what the Settings screen writes`() {
-        // Setting.java writes the spinner labels; changing either side would silently reset the mode.
+    fun `stored values never change`() {
+        // The Java game screen switches on these strings, and saved settings depend on them.
         assertEquals("Addition Only", GameMode.AdditionOnly.storedValue)
         assertEquals("Subtraction", GameMode.Subtraction.storedValue)
         assertEquals("May have negative value", GameMode.MayHaveNegative.storedValue)
+        assertEquals("Multiplication", GameMode.Multiplication.storedValue)
+        assertEquals("Division", GameMode.Division.storedValue)
+    }
+
+    @Test
+    fun `invalid settings cannot be constructed`() {
+        assertThrows(IllegalArgumentException::class.java) { GameSettings(0, 4, GameMode.AdditionOnly) }
+        assertThrows(IllegalArgumentException::class.java) { GameSettings(4, 11, GameMode.AdditionOnly) }
+        assertThrows(IllegalArgumentException::class.java) { GameSettings(4, 4, GameMode.Division) }
     }
 }

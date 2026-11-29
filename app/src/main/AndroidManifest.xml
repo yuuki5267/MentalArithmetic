@@ -9,8 +9,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MentalArithmetic">
         <activity
-            android:name=".Setting"
-            android:exported="false" />
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MentalArithmetic.NoActionBar" />
         <activity
             android:name=".Start"
             android:exported="false" />

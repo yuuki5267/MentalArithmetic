@@ -17,10 +17,31 @@
         <item quantity="other">%d numbers</item>
     </plurals>
 
-    <!-- Game modes -->
-    <string name="game_mode_addition">Addition only</string>
+    <!-- Game modes: short names for lists and chips, one-line descriptions -->
+    <string name="game_mode_addition">Addition</string>
     <string name="game_mode_subtraction">Subtraction</string>
-    <string name="game_mode_negative">May have negative values</string>
+    <string name="game_mode_mixed">Mixed</string>
+    <string name="game_mode_multiplication">Multiplication</string>
+    <string name="game_mode_division">Division</string>
+    <string name="game_mode_addition_desc">Add all the numbers</string>
+    <string name="game_mode_subtraction_desc">Take the others away from the first number</string>
+    <string name="game_mode_mixed_desc">Positive and negative numbers</string>
+    <string name="game_mode_multiplication_desc">Multiply the numbers</string>
+    <string name="game_mode_division_desc">Divide the numbers</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_digits">Digits per number</string>
+    <string name="settings_amount">How many numbers</string>
+    <string name="settings_mode">Game mode</string>
+    <string name="settings_preview">Preview</string>
+    <string name="settings_coming_soon">Coming soon</string>
+    <!-- Screen-reader labels for the stepper buttons, e.g. "Decrease Digits per number" -->
+    <string name="settings_decrease">Decrease %1$s</string>
+    <string name="settings_increase">Increase %1$s</string>
+
+    <!-- Common -->
+    <string name="action_back">Back</string>
 
     <!-- Game screen (classic View layout) -->
     <string name="number1"></string>

@@ -7,7 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.mentalarithmetic.data.SettingsRepository
+import com.example.mentalarithmetic.data.SharedPreferencesSettingsRepository
 import com.example.mentalarithmetic.ui.home.HomeScreen
 import com.example.mentalarithmetic.ui.theme.MentalArithmeticTheme
 
@@ -15,7 +15,7 @@ import com.example.mentalarithmetic.ui.theme.MentalArithmeticTheme
 class MainActivity : ComponentActivity() {
 
     // Created on first use, on the main thread only. Replaced by dependency injection in step 6.
-    private val settingsRepository by lazy(LazyThreadSafetyMode.NONE) { SettingsRepository(this) }
+    private val settingsRepository by lazy(LazyThreadSafetyMode.NONE) { SharedPreferencesSettingsRepository(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Transparent system bars with icon colours that follow light/dark mode; Scaffold insets
@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
                 HomeScreen(
                     settings = settings,
                     onPlayClick = { startActivity(Intent(this, Start::class.java)) },
-                    onSettingsClick = { startActivity(Intent(this, Setting::class.java)) },
+                    onSettingsClick = { startActivity(Intent(this, SettingsActivity::class.java)) },
                 )
             }
         }
