@@ -20,3 +20,7 @@ CLAUDE.md
 # Local project notes/overviews (not for the public repo) and Office lock files
 MentalArithmetic_Project_Overview.xlsx
 ~$*
+# Release signing secrets: keystores and their passwords never go into Git
+*.jks
+*.keystore
+keystore.properties

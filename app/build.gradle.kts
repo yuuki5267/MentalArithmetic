@@ -1,4 +1,16 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
+
+/*
+ * Release signing. The keystore and its passwords never enter Git: they're read from
+ * keystore.properties in the project root (gitignored; see keystore.properties.example).
+ * Without that file, release builds still work but come out unsigned.
+ */
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.isFile) keystorePropertiesFile.inputStream().use(::load)
+}
+val hasReleaseSigning = keystorePropertiesFile.isFile
 
 plugins {
     alias(libs.plugins.android.application)
@@ -7,7 +19,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.mentalarithmetic"
+    namespace = "dev.groundshine.mentalarithmetic"
     // compileSdk = API we compile against (latest, required by current AndroidX).
     // targetSdk = runtime behaviour we opt in to; raised separately after testing.
     compileSdk {
@@ -17,17 +29,33 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.mentalarithmetic"
+        applicationId = "dev.groundshine.mentalarithmetic"
         minSdk = 25
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        // versionCode: integer Android compares to decide what counts as an update; +1 every release.
+        // versionName: what people see.
+        versionCode = 2
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                fun required(key: String): String = keystoreProperties.getProperty(key)
+                    ?: error("keystore.properties is missing '$key' (see keystore.properties.example)")
+                storeFile = file(required("storeFile"))
+                storePassword = required("storePassword")
+                keyAlias = required("keyAlias")
+                keyPassword = required("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
             // R8: shrink, optimise and obfuscate code, then drop unused resources.
             isMinifyEnabled = true
             isShrinkResources = true

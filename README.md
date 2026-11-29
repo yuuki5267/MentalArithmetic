@@ -57,7 +57,7 @@ head, with as many digits and numbers as you can handle.
 ## Architecture
 
 ```
-app/src/main/java/com/example/mentalarithmetic/
+app/src/main/java/dev/groundshine/mentalarithmetic/
 ├── MainActivity.kt, SettingsActivity.kt, GameActivity.kt   thin hosts: wire ViewModels to screens
 ├── data/
 │   ├── GameSettings.kt          settings model + GameMode (limits and rules live here)
