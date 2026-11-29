@@ -56,9 +56,26 @@ class GameSettingsTest {
     }
 
     @Test
+    fun `subtraction and mixed need at least two numbers`() {
+        assertEquals(1, GameMode.AdditionOnly.minAmount)
+        assertEquals(2, GameMode.Subtraction.minAmount)
+        assertEquals(2, GameMode.MayHaveNegative.minAmount)
+        // A stored "1 number + Subtraction" from an older version loads as 2 numbers.
+        assertEquals(2, GameSettings.of(digits = 3, amount = 1, storedMode = "Subtraction").amount)
+    }
+
+    @Test
+    fun `switching mode raises the amount when needed`() {
+        val one = GameSettings(3, 1, GameMode.AdditionOnly)
+        assertEquals(GameSettings(3, 2, GameMode.Subtraction), one.withMode(GameMode.Subtraction))
+        assertEquals(GameSettings(3, 5, GameMode.AdditionOnly), GameSettings(3, 5, GameMode.MayHaveNegative).withMode(GameMode.AdditionOnly))
+    }
+
+    @Test
     fun `invalid settings cannot be constructed`() {
         assertThrows(IllegalArgumentException::class.java) { GameSettings(0, 4, GameMode.AdditionOnly) }
         assertThrows(IllegalArgumentException::class.java) { GameSettings(4, 11, GameMode.AdditionOnly) }
         assertThrows(IllegalArgumentException::class.java) { GameSettings(4, 4, GameMode.Division) }
+        assertThrows(IllegalArgumentException::class.java) { GameSettings(4, 1, GameMode.Subtraction) }
     }
 }

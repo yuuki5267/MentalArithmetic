@@ -12,7 +12,7 @@ class QuestionGeneratorTest {
 
     /** Every combination of settings, each tried with several seeds. */
     private fun allQuestions() = sequence {
-        for (mode in availableModes) for (digits in GameSettings.DigitsRange) for (amount in GameSettings.AmountRange) {
+        for (mode in availableModes) for (digits in GameSettings.DigitsRange) for (amount in mode.amountRange) {
             val settings = GameSettings(digits, amount, mode)
             repeat(20) { seed -> yield(settings to QuestionGenerator.generate(settings, Random(seed))) }
         }

@@ -22,8 +22,8 @@ sealed interface SettingsUiState {
     data class Ready(val settings: GameSettings) : SettingsUiState {
         val canDecreaseDigits get() = settings.digits > GameSettings.DigitsRange.first
         val canIncreaseDigits get() = settings.digits < GameSettings.DigitsRange.last
-        val canDecreaseAmount get() = settings.amount > GameSettings.AmountRange.first
-        val canIncreaseAmount get() = settings.amount < GameSettings.AmountRange.last
+        val canDecreaseAmount get() = settings.amount > settings.mode.amountRange.first
+        val canIncreaseAmount get() = settings.amount < settings.mode.amountRange.last
     }
 }
 
@@ -48,11 +48,11 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
 
     fun changeDigits(delta: Int) = save { it.copy(digits = (it.digits + delta).coerceIn(GameSettings.DigitsRange)) }
 
-    fun changeAmount(delta: Int) = save { it.copy(amount = (it.amount + delta).coerceIn(GameSettings.AmountRange)) }
+    fun changeAmount(delta: Int) = save { it.copy(amount = (it.amount + delta).coerceIn(it.mode.amountRange)) }
 
     fun selectMode(mode: GameMode) {
         if (!mode.isAvailable) return // "coming soon" entries are visible but can't be chosen
-        save { it.copy(mode = mode) }
+        save { it.withMode(mode) } // e.g. 1 number + Subtraction becomes 2 numbers
     }
 
     private fun save(transform: (GameSettings) -> GameSettings) {

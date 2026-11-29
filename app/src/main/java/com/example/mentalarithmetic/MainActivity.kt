@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
 
                 HomeScreen(
                     settings = settings,
-                    onPlayClick = { startActivity(Intent(this, Start::class.java)) },
+                    onPlayClick = { startActivity(Intent(this, GameActivity::class.java)) },
                     onSettingsClick = { startActivity(Intent(this, SettingsActivity::class.java)) },
                 )
             }

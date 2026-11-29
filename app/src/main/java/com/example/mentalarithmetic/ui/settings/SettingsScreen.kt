@@ -56,6 +56,7 @@ import com.example.mentalarithmetic.data.GameMode
 import com.example.mentalarithmetic.data.GameSettings
 import com.example.mentalarithmetic.data.QuestionGenerator
 import com.example.mentalarithmetic.ui.components.ChunkyButton
+import com.example.mentalarithmetic.ui.components.QuestionColumn
 import com.example.mentalarithmetic.ui.descriptionRes
 import com.example.mentalarithmetic.ui.labelRes
 import com.example.mentalarithmetic.ui.symbol
@@ -63,7 +64,6 @@ import com.example.mentalarithmetic.ui.theme.MentalArithmeticTheme
 import com.example.mentalarithmetic.ui.theme.playfulBackground
 import com.example.mentalarithmetic.ui.theme.playfulRaised
 import com.example.mentalarithmetic.ui.theme.tabularNumbers
-import kotlin.math.absoluteValue
 import kotlin.random.Random
 
 /**
@@ -313,28 +313,16 @@ private fun QuestionPreview(settings: GameSettings) {
         val seed = (settings.digits * 31 + settings.amount) * 31 + settings.mode.ordinal
         QuestionGenerator.generate(settings, Random(seed))
     }
-    val numberStyle = MaterialTheme.typography.headlineSmall.tabularNumbers()
     val colors = MaterialTheme.colorScheme
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.End,
-    ) {
-        question.numbers.forEachIndexed { index, number ->
-            val sign = when {
-                index == 0 -> if (number < 0) "−" else ""
-                number < 0 -> "− "
-                else -> "+ "
-            }
-            Text(
-                text = sign + number.absoluteValue,
-                style = numberStyle,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.onSurface,
-            )
-        }
+    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+        QuestionColumn(question)
         Surface(color = colors.onSurface, modifier = Modifier.width(140.dp).height(2.dp)) {}
-        Text(text = "?", style = numberStyle, fontWeight = FontWeight.Bold, color = colors.tertiary)
+        Text(
+            text = "?",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = colors.tertiary,
+        )
     }
 }
 

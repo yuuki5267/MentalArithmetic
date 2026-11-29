@@ -43,9 +43,56 @@
     <!-- Common -->
     <string name="action_back">Back</string>
 
-    <!-- Game screen (classic View layout) -->
-    <string name="number1"></string>
-    <string name="number2"></string>
-    <string name="number3"></string>
-    <string name="number4"></string>
+    <!-- Game (practice mode) -->
+    <string name="game_title">Practice</string>
+    <string name="game_check">Check</string>
+    <string name="game_next">Next</string>
+    <string name="game_skip">Skip</string>
+    <string name="game_answer_was">Answer: %1$s</string>
+    <plurals name="game_chances_left">
+        <item quantity="one">%d chance left</item>
+        <item quantity="other">%d chances left</item>
+    </plurals>
+    <string name="game_streak">Streak %1$d</string>
+    <!-- Screen-reader labels -->
+    <string name="game_your_answer">Your answer</string>
+    <string name="game_no_answer_yet">Nothing typed yet</string>
+    <string name="game_key_sign">Plus or minus</string>
+    <string name="game_key_delete">Delete</string>
+
+    <!--
+        Feedback messages: one is picked at random each time (never the same twice in a row).
+        Add, remove or reword freely; every item must stand alone (no placeholders).
+    -->
+    <string-array name="feedback_correct">
+        <item>Nice one!</item>
+        <item>Spot on!</item>
+        <item>You nailed it!</item>
+        <item>Brain power!</item>
+        <item>Correct, keep it up!</item>
+        <item>Too easy for you!</item>
+        <item>Math wizard!</item>
+        <item>Boom, correct!</item>
+        <item>Sharp as ever!</item>
+        <item>That’s the one!</item>
+    </string-array>
+    <string-array name="feedback_wrong">
+        <item>So close, try again!</item>
+        <item>Not quite, have another go</item>
+        <item>Almost there!</item>
+        <item>Check your sum and try again</item>
+        <item>Oops, not that one</item>
+        <item>Keep going, you’ve got this</item>
+        <item>Hmm, try again</item>
+    </string-array>
+    <string-array name="feedback_out_of_chances">
+        <item>Out of chances. Here’s the answer</item>
+        <item>That one was tricky!</item>
+        <item>Good try! On to the next one</item>
+        <item>No worries, the next one’s yours</item>
+    </string-array>
+    <string-array name="feedback_skipped">
+        <item>Skipped. Here’s the answer</item>
+        <item>Fair enough, let’s try another</item>
+    </string-array>
 </resources>

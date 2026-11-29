@@ -69,6 +69,14 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `switching to subtraction with one number raises it to two`() = runTest {
+        val (viewModel, repository) = viewModelWith(GameSettings(3, 1, GameMode.AdditionOnly))
+        viewModel.selectMode(GameMode.Subtraction)
+        assertEquals(GameSettings(3, 2, GameMode.Subtraction), repository.settings.value)
+        assertFalse(viewModel.ready.canDecreaseAmount)
+    }
+
+    @Test
     fun `coming-soon modes are ignored`() = runTest {
         val (viewModel, repository) = viewModelWith(GameSettings.Default)
         viewModel.selectMode(GameMode.Multiplication)
