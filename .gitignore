@@ -15,3 +15,5 @@ local.properties
 # Built APK/AAB output (publish binaries via GitHub Releases instead)
 /app/release/
 /app/debug/
+*.stackdump
+CLAUDE.md

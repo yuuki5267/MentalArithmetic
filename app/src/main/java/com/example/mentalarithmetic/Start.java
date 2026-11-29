@@ -16,7 +16,15 @@ import java.util.ArrayList;
 import java.util.Random;
 
 public class Start extends AppCompatActivity {
-    TextView[] numbers = new TextView[10];
+    /** One TextView per number on the playing screen. */
+    static final int MAX_NUMBERS = 10;
+    /**
+     * Largest digit count that stays inside int range in every mode: subtraction computes
+     * 10^digits * 10, and addition sums up to MAX_NUMBERS values of 10^digits.
+     */
+    static final int MAX_DIGITS = 8;
+
+    TextView[] numbers = new TextView[MAX_NUMBERS];
 
     private int count = 3;
 
@@ -48,8 +56,9 @@ public class Start extends AppCompatActivity {
 
         //Take from settings
         SharedPreferences prefs = getSharedPreferences("MyPrefs", MODE_PRIVATE);
-        int text_digit = prefs.getInt("text_digit", 4);
-        int totalnumber = prefs.getInt("totalnumber", 4);
+        // Clamp in case an older version of the app saved an out-of-range value.
+        int text_digit = clamp(prefs.getInt("text_digit", 4), 1, MAX_DIGITS);
+        int totalnumber = clamp(prefs.getInt("totalnumber", 4), 1, MAX_NUMBERS);
 
         //debug
         String gamemode = prefs.getString("gamemode", "lol");
@@ -132,6 +141,10 @@ public class Start extends AppCompatActivity {
             }
         });
 
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
     }
 
     private int addition(int totalnumber, int text_digit){
