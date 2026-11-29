@@ -12,13 +12,14 @@ import androidx.compose.ui.platform.LocalContext
  * Root theme for every Compose screen. Wrap each screen's content in it.
  *
  * @param darkTheme follows the system setting by default.
- * @param dynamicColor on Android 12+ uses colours derived from the user's wallpaper ("Material You");
- *   older versions, or `false`, use the brand palette in [LightColors] / [DarkColors].
+ * @param dynamicColor `true` uses colours derived from the user's wallpaper ("Material You") on
+ *   Android 12+. Off by default: the playful look depends on the brand palette in
+ *   [LightColors] / [DarkColors] (purple + coral), which wallpaper colours would replace.
  */
 @Composable
 fun MentalArithmeticTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = when {

@@ -12,17 +12,18 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 
-import java.util.ArrayList;
+import com.example.mentalarithmetic.data.GameSettings;
+
 import java.util.Random;
 
 public class Start extends AppCompatActivity {
-    /** One TextView per number on the playing screen. */
-    static final int MAX_NUMBERS = 10;
+    /** One TextView per number on the playing screen. Single source of truth: GameSettings. */
+    static final int MAX_NUMBERS = GameSettings.MAX_AMOUNT;
     /**
      * Largest digit count that stays inside int range in every mode: subtraction computes
      * 10^digits * 10, and addition sums up to MAX_NUMBERS values of 10^digits.
      */
-    static final int MAX_DIGITS = 8;
+    static final int MAX_DIGITS = GameSettings.MAX_DIGITS;
 
     TextView[] numbers = new TextView[MAX_NUMBERS];
 

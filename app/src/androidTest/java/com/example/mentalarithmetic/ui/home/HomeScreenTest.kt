@@ -1,0 +1,84 @@
+package com.example.mentalarithmetic.ui.home
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.mentalarithmetic.R
+import com.example.mentalarithmetic.data.GameMode
+import com.example.mentalarithmetic.data.GameSettings
+import com.example.mentalarithmetic.ui.theme.MentalArithmeticTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class HomeScreenTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun string(id: Int, vararg args: Any) = composeRule.activity.getString(id, *args)
+
+    private fun setContent(
+        settings: GameSettings? = GameSettings(4, 1, GameMode.Subtraction),
+        onPlay: () -> Unit = {},
+        onSettings: () -> Unit = {},
+    ) = composeRule.setContent {
+        MentalArithmeticTheme {
+            HomeScreen(
+                settings = settings,
+                onPlayClick = onPlay,
+                onSettingsClick = onSettings,
+                animate = false,
+            )
+        }
+    }
+
+    @Test
+    fun playButtonReportsClick() {
+        var clicks = 0
+        setContent(onPlay = { clicks++ })
+        composeRule.onNodeWithText(string(R.string.home_play)).performClick()
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun settingsButtonReportsClick() {
+        var clicks = 0
+        setContent(onSettings = { clicks++ })
+        composeRule.onNodeWithText(string(R.string.home_settings)).performClick()
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun chipsShowCurrentSettingsWithPlurals() {
+        setContent()
+        composeRule.onNodeWithText("4 digits").assertIsDisplayed()
+        composeRule.onNodeWithText("1 number").assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.game_mode_subtraction)).assertIsDisplayed()
+    }
+
+    @Test
+    fun chipsAreOneAccessibleSummary() {
+        setContent()
+        val expected = string(
+            R.string.home_current_settings_a11y,
+            "4 digits",
+            "1 number",
+            string(R.string.game_mode_subtraction),
+        )
+        composeRule.onNode(hasContentDescription(expected)).assertIsDisplayed()
+    }
+
+    @Test
+    fun chipsHiddenWhileLoading() {
+        setContent(settings = null)
+        composeRule.onNodeWithText("4 digits").assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.home_play)).assertIsDisplayed()
+    }
+}

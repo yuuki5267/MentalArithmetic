@@ -1,55 +1,40 @@
-package com.example.mentalarithmetic;
+package com.example.mentalarithmetic
 
-import android.content.Intent;
-import androidx.appcompat.app.AppCompatActivity;
-import android.os.Bundle;
-import android.util.Log;
-import android.view.View;
-import android.widget.Button;
-import android.util.DisplayMetrics;
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.mentalarithmetic.data.SettingsRepository
+import com.example.mentalarithmetic.ui.home.HomeScreen
+import com.example.mentalarithmetic.ui.theme.MentalArithmeticTheme
 
+/** Launcher activity hosting the Compose main menu. */
+class MainActivity : ComponentActivity() {
 
-public class MainActivity extends AppCompatActivity {
+    // Created on first use, on the main thread only. Replaced by dependency injection in step 6.
+    private val settingsRepository by lazy(LazyThreadSafetyMode.NONE) { SettingsRepository(this) }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Transparent system bars with icon colours that follow light/dark mode; Scaffold insets
+        // keep content clear of them.
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-        SystemBarInsets.apply(this);
+        setContent {
+            MentalArithmeticTheme {
+                // Collects only while the activity is at least STARTED, so returning from
+                // Settings re-reads the latest values.
+                val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = null)
 
-        // Get the display metrics
-        DisplayMetrics displayMetrics = getResources().getDisplayMetrics();
-
-        // Calculate the dp height and width
-        float dpHeight = displayMetrics.heightPixels / displayMetrics.density;
-        float dpWidth = displayMetrics.widthPixels / displayMetrics.density;
-
-        // Use the dp values as needed
-        Log.d("MyActivity", "DP Height: " + dpHeight);
-        Log.d("MyActivity", "DP Width: " + dpWidth);
-
-        Button buttonStart = (Button)findViewById(R.id.toGame);
-        buttonStart.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(MainActivity.this, Start.class);
-                startActivity(intent);
+                HomeScreen(
+                    settings = settings,
+                    onPlayClick = { startActivity(Intent(this, Start::class.java)) },
+                    onSettingsClick = { startActivity(Intent(this, Setting::class.java)) },
+                )
             }
-        });
-
-        Button buttonSetting = (Button)findViewById(R.id.toSetting);
-        buttonSetting.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(MainActivity.this, Setting.class);
-                startActivity(intent);
-            }
-        });
-
-
+        }
     }
-
-
-
 }

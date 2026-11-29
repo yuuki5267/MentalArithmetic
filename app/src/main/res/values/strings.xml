@@ -1,16 +1,30 @@
 <resources>
-    <string name="app_name">mental arithmetic</string>
+    <string name="app_name">Mental Arithmetic</string>
 
+    <!-- Home (main menu) -->
+    <string name="home_tagline">Train your mental math</string>
+    <string name="home_play">Play</string>
+    <string name="home_settings">Settings</string>
+    <!-- Read by screen readers for the settings chips, e.g. "Current settings: 4 digits, 4 numbers, Addition only" -->
+    <string name="home_current_settings_a11y">Current settings: %1$s, %2$s, %3$s</string>
 
-    <!-- home page strings -->
-    <string name="home_title">Mental Arithmetic</string>
-    <string name="title_activity_start">Start</string>
-    <!-- Strings used for fragments for navigation -->
+    <plurals name="digits_count">
+        <item quantity="one">%d digit</item>
+        <item quantity="other">%d digits</item>
+    </plurals>
+    <plurals name="numbers_count">
+        <item quantity="one">%d number</item>
+        <item quantity="other">%d numbers</item>
+    </plurals>
 
+    <!-- Game modes -->
+    <string name="game_mode_addition">Addition only</string>
+    <string name="game_mode_subtraction">Subtraction</string>
+    <string name="game_mode_negative">May have negative values</string>
+
+    <!-- Game screen (classic View layout) -->
     <string name="number1"></string>
     <string name="number2"></string>
     <string name="number3"></string>
     <string name="number4"></string>
-
-
 </resources>
