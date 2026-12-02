@@ -107,7 +107,7 @@ From the command line:
 - [ ] Saved best score and streak
 - [ ] Multiplication and division modes
 - [ ] More modes beyond practice (for example timed challenges, and maybe player vs player)
-- [ ] App icon, custom font and screen transitions
+- [ ] Custom font and screen transitions
 - [ ] Google Play release
 
 ## History
