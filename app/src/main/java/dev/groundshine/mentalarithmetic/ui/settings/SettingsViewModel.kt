@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import dev.groundshine.mentalarithmetic.data.GameMode
+import dev.groundshine.mentalarithmetic.data.Operation
 import dev.groundshine.mentalarithmetic.data.GameSettings
 import dev.groundshine.mentalarithmetic.data.SettingsRepository
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,8 +22,8 @@ sealed interface SettingsUiState {
     data class Ready(val settings: GameSettings) : SettingsUiState {
         val canDecreaseDigits get() = settings.digits > GameSettings.DigitsRange.first
         val canIncreaseDigits get() = settings.digits < GameSettings.DigitsRange.last
-        val canDecreaseAmount get() = settings.amount > settings.mode.amountRange.first
-        val canIncreaseAmount get() = settings.amount < settings.mode.amountRange.last
+        val canDecreaseAmount get() = settings.amount > settings.operation.amountRange.first
+        val canIncreaseAmount get() = settings.amount < settings.operation.amountRange.last
     }
 }
 
@@ -48,11 +48,11 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
 
     fun changeDigits(delta: Int) = save { it.copy(digits = (it.digits + delta).coerceIn(GameSettings.DigitsRange)) }
 
-    fun changeAmount(delta: Int) = save { it.copy(amount = (it.amount + delta).coerceIn(it.mode.amountRange)) }
+    fun changeAmount(delta: Int) = save { it.copy(amount = (it.amount + delta).coerceIn(it.operation.amountRange)) }
 
-    fun selectMode(mode: GameMode) {
-        if (!mode.isAvailable) return // "coming soon" entries are visible but can't be chosen
-        save { it.withMode(mode) } // e.g. 1 number + Subtraction becomes 2 numbers
+    fun selectOperation(operation: Operation) {
+        if (!operation.isAvailable) return // "coming soon" entries are visible but can't be chosen
+        save { it.withOperation(operation) } // e.g. 1 number + Subtraction becomes 2 numbers
     }
 
     private fun save(transform: (GameSettings) -> GameSettings) {

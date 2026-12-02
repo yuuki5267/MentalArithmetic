@@ -52,7 +52,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import dev.groundshine.mentalarithmetic.R
-import dev.groundshine.mentalarithmetic.data.GameMode
+import dev.groundshine.mentalarithmetic.data.Operation
 import dev.groundshine.mentalarithmetic.data.GameSettings
 import dev.groundshine.mentalarithmetic.data.QuestionGenerator
 import dev.groundshine.mentalarithmetic.ui.components.ChunkyButton
@@ -77,7 +77,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onDigitsChange: (delta: Int) -> Unit,
     onAmountChange: (delta: Int) -> Unit,
-    onModeSelect: (GameMode) -> Unit,
+    onOperationSelect: (Operation) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val background = MaterialTheme.colorScheme.playfulBackground
@@ -127,8 +127,8 @@ fun SettingsScreen(
                             onChange = onAmountChange,
                         )
                     }
-                    Section(R.string.settings_mode) {
-                        ModeDropdown(selected = state.settings.mode, onSelect = onModeSelect)
+                    Section(R.string.settings_operation) {
+                        OperationDropdown(selected = state.settings.operation, onSelect = onOperationSelect)
                     }
                     Section(R.string.settings_preview) {
                         QuestionPreview(state.settings)
@@ -218,10 +218,10 @@ private fun StepButton(glyph: String, description: String, enabled: Boolean, onC
     }
 }
 
-/** Exposed dropdown generated from [GameMode.entries]: new modes appear without UI changes. */
+/** Exposed dropdown generated from [Operation.entries]: new operations appear without UI changes. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ModeDropdown(selected: GameMode, onSelect: (GameMode) -> Unit) {
+private fun OperationDropdown(selected: Operation, onSelect: (Operation) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
 
@@ -231,7 +231,7 @@ private fun ModeDropdown(selected: GameMode, onSelect: (GameMode) -> Unit) {
             onValueChange = {},
             readOnly = true,
             singleLine = true,
-            leadingIcon = { ModeSymbol(selected) },
+            leadingIcon = { OperationSymbol(selected) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             supportingText = { Text(stringResource(selected.descriptionRes)) },
             shape = RoundedCornerShape(16.dp),
@@ -246,27 +246,27 @@ private fun ModeDropdown(selected: GameMode, onSelect: (GameMode) -> Unit) {
                 .fillMaxWidth(),
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            GameMode.entries.forEach { mode ->
+            Operation.entries.forEach { operation ->
                 DropdownMenuItem(
-                    enabled = mode.isAvailable,
-                    leadingIcon = { ModeSymbol(mode, enabled = mode.isAvailable) },
+                    enabled = operation.isAvailable,
+                    leadingIcon = { OperationSymbol(operation, enabled = operation.isAvailable) },
                     text = {
                         Column(Modifier.padding(vertical = 6.dp)) {
-                            Text(stringResource(mode.labelRes), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(operation.labelRes), style = MaterialTheme.typography.titleSmall)
                             Text(
-                                text = stringResource(mode.descriptionRes),
+                                text = stringResource(operation.descriptionRes),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
                     },
                     trailingIcon = {
                         when {
-                            !mode.isAvailable -> ComingSoonBadge()
-                            mode == selected -> Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+                            !operation.isAvailable -> ComingSoonBadge()
+                            operation == selected -> Icon(painterResource(R.drawable.ic_check), contentDescription = null)
                         }
                     },
                     onClick = {
-                        onSelect(mode)
+                        onSelect(operation)
                         expanded = false
                     },
                     contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
@@ -277,9 +277,9 @@ private fun ModeDropdown(selected: GameMode, onSelect: (GameMode) -> Unit) {
 }
 
 @Composable
-private fun ModeSymbol(mode: GameMode, enabled: Boolean = true) {
+private fun OperationSymbol(operation: Operation, enabled: Boolean = true) {
     Text(
-        text = mode.symbol,
+        text = operation.symbol,
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
         // Same 38% alpha Material uses for disabled content.
@@ -310,7 +310,7 @@ private fun QuestionPreview(settings: GameSettings) {
     val question = remember(settings) {
         // Seed from the values (an enum's hashCode differs per process), so the same settings
         // always show the same sample, even after the app restarts.
-        val seed = (settings.digits * 31 + settings.amount) * 31 + settings.mode.ordinal
+        val seed = (settings.digits * 31 + settings.amount) * 31 + settings.operation.ordinal
         QuestionGenerator.generate(settings, Random(seed))
     }
     val colors = MaterialTheme.colorScheme
@@ -333,8 +333,8 @@ private fun QuestionPreview(settings: GameSettings) {
 private fun SettingsScreenPreview() {
     MentalArithmeticTheme {
         SettingsScreen(
-            state = SettingsUiState.Ready(GameSettings(digits = 3, amount = 4, mode = GameMode.MayHaveNegative)),
-            onBack = {}, onDigitsChange = {}, onAmountChange = {}, onModeSelect = {},
+            state = SettingsUiState.Ready(GameSettings(digits = 3, amount = 4, operation = Operation.Mixed)),
+            onBack = {}, onDigitsChange = {}, onAmountChange = {}, onOperationSelect = {},
         )
     }
 }
@@ -344,8 +344,8 @@ private fun SettingsScreenPreview() {
 private fun SettingsScreenLimitsPreview() {
     MentalArithmeticTheme {
         SettingsScreen(
-            state = SettingsUiState.Ready(GameSettings(digits = 1, amount = 10, mode = GameMode.Subtraction)),
-            onBack = {}, onDigitsChange = {}, onAmountChange = {}, onModeSelect = {},
+            state = SettingsUiState.Ready(GameSettings(digits = 1, amount = 10, operation = Operation.Subtraction)),
+            onBack = {}, onDigitsChange = {}, onAmountChange = {}, onOperationSelect = {},
         )
     }
 }

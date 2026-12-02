@@ -13,7 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.groundshine.mentalarithmetic.R
-import dev.groundshine.mentalarithmetic.data.GameMode
+import dev.groundshine.mentalarithmetic.data.Operation
 import dev.groundshine.mentalarithmetic.data.GameSettings
 import dev.groundshine.mentalarithmetic.ui.theme.MentalArithmeticTheme
 import org.junit.Assert.assertEquals
@@ -34,7 +34,7 @@ class SettingsScreenTest {
 
     private val digitDeltas = mutableListOf<Int>()
     private val amountDeltas = mutableListOf<Int>()
-    private var selectedMode: GameMode? = null
+    private var selectedOperation: Operation? = null
     private var backClicks = 0
 
     private fun setContent(settings: GameSettings) = composeRule.setContent {
@@ -44,14 +44,14 @@ class SettingsScreenTest {
                 onBack = { backClicks++ },
                 onDigitsChange = { digitDeltas += it },
                 onAmountChange = { amountDeltas += it },
-                onModeSelect = { selectedMode = it },
+                onOperationSelect = { selectedOperation = it },
             )
         }
     }
 
     @Test
     fun steppersReportDeltas() {
-        setContent(GameSettings(4, 4, GameMode.AdditionOnly))
+        setContent(GameSettings(4, 4, Operation.Addition))
         composeRule.onNodeWithContentDescription(increase(R.string.settings_digits)).performClick()
         composeRule.onNodeWithContentDescription(decrease(R.string.settings_amount)).performClick()
         assertEquals(listOf(1), digitDeltas)
@@ -60,7 +60,7 @@ class SettingsScreenTest {
 
     @Test
     fun steppersAreDisabledAtTheLimits() {
-        setContent(GameSettings(1, GameSettings.MAX_AMOUNT, GameMode.AdditionOnly))
+        setContent(GameSettings(1, GameSettings.MAX_AMOUNT, Operation.Addition))
         composeRule.onNodeWithContentDescription(decrease(R.string.settings_digits)).assertIsNotEnabled()
         composeRule.onNodeWithContentDescription(increase(R.string.settings_digits)).assertIsEnabled()
         composeRule.onNodeWithContentDescription(increase(R.string.settings_amount)).assertIsNotEnabled()
@@ -69,20 +69,20 @@ class SettingsScreenTest {
 
     @Test
     fun dropdownShowsSavedModeAndSelectsAnother() {
-        setContent(GameSettings(4, 4, GameMode.MayHaveNegative))
-        composeRule.onNodeWithText(string(R.string.game_mode_mixed)).assertIsDisplayed().performClick()
-        composeRule.onNode(hasText(string(R.string.game_mode_subtraction)) and hasClickAction()).performClick()
-        assertEquals(GameMode.Subtraction, selectedMode)
+        setContent(GameSettings(4, 4, Operation.Mixed))
+        composeRule.onNodeWithText(string(R.string.operation_mixed)).assertIsDisplayed().performClick()
+        composeRule.onNode(hasText(string(R.string.operation_subtraction)) and hasClickAction()).performClick()
+        assertEquals(Operation.Subtraction, selectedOperation)
     }
 
     @Test
     fun comingSoonModesAreListedButDisabled() {
         setContent(GameSettings.Default)
-        composeRule.onNodeWithText(string(R.string.game_mode_addition)).performClick()
-        composeRule.onNode(hasText(string(R.string.game_mode_multiplication), substring = true) and hasClickAction())
+        composeRule.onNodeWithText(string(R.string.operation_addition)).performClick()
+        composeRule.onNode(hasText(string(R.string.operation_multiplication), substring = true) and hasClickAction())
             .assertIsNotEnabled()
             .performClick()
-        assertNull(selectedMode)
+        assertNull(selectedOperation)
     }
 
     @Test

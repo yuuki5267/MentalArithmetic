@@ -1,6 +1,6 @@
 package dev.groundshine.mentalarithmetic.ui.settings
 
-import dev.groundshine.mentalarithmetic.data.GameMode
+import dev.groundshine.mentalarithmetic.data.Operation
 import dev.groundshine.mentalarithmetic.data.GameSettings
 import dev.groundshine.mentalarithmetic.testing.FakeSettingsRepository
 import dev.groundshine.mentalarithmetic.testing.MainDispatcherRule
@@ -34,22 +34,22 @@ class SettingsViewModelTest {
 
     @Test
     fun `exposes the saved settings`() = runTest {
-        val (viewModel, _) = viewModelWith(GameSettings(3, 5, GameMode.Subtraction))
-        assertEquals(GameSettings(3, 5, GameMode.Subtraction), viewModel.ready.settings)
+        val (viewModel, _) = viewModelWith(GameSettings(3, 5, Operation.Subtraction))
+        assertEquals(GameSettings(3, 5, Operation.Subtraction), viewModel.ready.settings)
     }
 
     @Test
     fun `stepping saves immediately`() = runTest {
-        val (viewModel, repository) = viewModelWith(GameSettings(4, 4, GameMode.AdditionOnly))
+        val (viewModel, repository) = viewModelWith(GameSettings(4, 4, Operation.Addition))
         viewModel.changeDigits(+1)
         viewModel.changeAmount(-1)
-        assertEquals(GameSettings(5, 3, GameMode.AdditionOnly), repository.settings.value)
-        assertEquals(GameSettings(5, 3, GameMode.AdditionOnly), viewModel.ready.settings)
+        assertEquals(GameSettings(5, 3, Operation.Addition), repository.settings.value)
+        assertEquals(GameSettings(5, 3, Operation.Addition), viewModel.ready.settings)
     }
 
     @Test
     fun `steppers stop at the limits`() = runTest {
-        val (viewModel, repository) = viewModelWith(GameSettings(1, GameSettings.MAX_AMOUNT, GameMode.AdditionOnly))
+        val (viewModel, repository) = viewModelWith(GameSettings(1, GameSettings.MAX_AMOUNT, Operation.Addition))
         assertFalse(viewModel.ready.canDecreaseDigits)
         assertFalse(viewModel.ready.canIncreaseAmount)
         assertTrue(viewModel.ready.canIncreaseDigits)
@@ -62,25 +62,25 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `selecting an available mode saves it`() = runTest {
+    fun `selecting an available operation saves it`() = runTest {
         val (viewModel, repository) = viewModelWith(GameSettings.Default)
-        viewModel.selectMode(GameMode.MayHaveNegative)
-        assertEquals(GameMode.MayHaveNegative, repository.settings.value.mode)
+        viewModel.selectOperation(Operation.Mixed)
+        assertEquals(Operation.Mixed, repository.settings.value.operation)
     }
 
     @Test
     fun `switching to subtraction with one number raises it to two`() = runTest {
-        val (viewModel, repository) = viewModelWith(GameSettings(3, 1, GameMode.AdditionOnly))
-        viewModel.selectMode(GameMode.Subtraction)
-        assertEquals(GameSettings(3, 2, GameMode.Subtraction), repository.settings.value)
+        val (viewModel, repository) = viewModelWith(GameSettings(3, 1, Operation.Addition))
+        viewModel.selectOperation(Operation.Subtraction)
+        assertEquals(GameSettings(3, 2, Operation.Subtraction), repository.settings.value)
         assertFalse(viewModel.ready.canDecreaseAmount)
     }
 
     @Test
-    fun `coming-soon modes are ignored`() = runTest {
+    fun `coming-soon operations are ignored`() = runTest {
         val (viewModel, repository) = viewModelWith(GameSettings.Default)
-        viewModel.selectMode(GameMode.Multiplication)
-        assertEquals(GameMode.AdditionOnly, repository.settings.value.mode)
+        viewModel.selectOperation(Operation.Multiplication)
+        assertEquals(Operation.Addition, repository.settings.value.operation)
         assertEquals(0, repository.updateCount)
     }
 }

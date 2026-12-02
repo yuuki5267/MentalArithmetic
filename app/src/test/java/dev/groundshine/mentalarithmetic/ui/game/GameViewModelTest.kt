@@ -1,7 +1,7 @@
 package dev.groundshine.mentalarithmetic.ui.game
 
 import androidx.lifecycle.SavedStateHandle
-import dev.groundshine.mentalarithmetic.data.GameMode
+import dev.groundshine.mentalarithmetic.data.Operation
 import dev.groundshine.mentalarithmetic.data.GameSettings
 import dev.groundshine.mentalarithmetic.testing.FakeSettingsRepository
 import dev.groundshine.mentalarithmetic.testing.MainDispatcherRule
@@ -27,7 +27,7 @@ class GameViewModelTest {
     )
 
     private fun viewModel(
-        settings: GameSettings = GameSettings(3, 3, GameMode.AdditionOnly),
+        settings: GameSettings = GameSettings(3, 3, Operation.Addition),
         handle: SavedStateHandle = SavedStateHandle(),
         seed: Int = 1,
     ) = GameViewModel(handle, FakeSettingsRepository(settings), variants, Random(seed))
@@ -45,7 +45,7 @@ class GameViewModelTest {
 
     @Test
     fun `starts with a question from the saved settings`() {
-        val vm = viewModel(GameSettings(2, 5, GameMode.Subtraction))
+        val vm = viewModel(GameSettings(2, 5, Operation.Subtraction))
         assertEquals(5, vm.round.question.numbers.size)
         assertEquals(RoundPhase.Playing, vm.round.phase)
         assertEquals(RoundState.MAX_CHANCES, vm.round.chancesLeft)
@@ -153,9 +153,9 @@ class GameViewModelTest {
     }
 
     @Test
-    fun `negative answers can be entered in mixed mode`() {
+    fun `negative answers can be entered in Mixed`() {
         // Find a seed whose first mixed question has a negative answer.
-        val settings = GameSettings(2, 2, GameMode.MayHaveNegative)
+        val settings = GameSettings(2, 2, Operation.Mixed)
         val seed = (0..500).first { viewModel(settings, seed = it).round.question.answer < 0 }
         val vm = viewModel(settings, seed = seed)
         vm.answerCorrectly()

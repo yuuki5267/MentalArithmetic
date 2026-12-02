@@ -55,7 +55,7 @@ class SharedPreferencesSettingsRepository(
             prefs.edit {
                 putInt(KEY_DIGITS, updated.digits)
                 putInt(KEY_AMOUNT, updated.amount)
-                putString(KEY_MODE, updated.mode.storedValue)
+                putString(KEY_OPERATION, updated.operation.storedValue)
             }
         }
     }
@@ -63,13 +63,14 @@ class SharedPreferencesSettingsRepository(
     private fun read(): GameSettings = GameSettings.of(
         digits = prefs.getInt(KEY_DIGITS, GameSettings.DEFAULT_DIGITS),
         amount = prefs.getInt(KEY_AMOUNT, GameSettings.DEFAULT_AMOUNT),
-        storedMode = prefs.getString(KEY_MODE, null),
+        storedOperation = prefs.getString(KEY_OPERATION, null),
     )
 
     private companion object {
         const val PREFS_NAME = "MyPrefs"
         const val KEY_DIGITS = "text_digit"
         const val KEY_AMOUNT = "totalnumber"
-        const val KEY_MODE = "gamemode"
+        // The key string is what is saved on the device: renaming it would reset existing settings.
+        const val KEY_OPERATION = "gamemode"
     }
 }

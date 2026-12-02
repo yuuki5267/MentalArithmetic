@@ -47,7 +47,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import dev.groundshine.mentalarithmetic.R
-import dev.groundshine.mentalarithmetic.data.GameMode
+import dev.groundshine.mentalarithmetic.data.Operation
 import dev.groundshine.mentalarithmetic.data.GameSettings
 import dev.groundshine.mentalarithmetic.ui.components.ChunkyButton
 import dev.groundshine.mentalarithmetic.ui.components.FloatingMathSymbols
@@ -176,8 +176,8 @@ private fun LogoTile(modifier: Modifier = Modifier) {
 private fun SettingsChips(settings: GameSettings, raised: Color, modifier: Modifier = Modifier) {
     val digits = pluralStringResource(R.plurals.digits_count, settings.digits, settings.digits)
     val numbers = pluralStringResource(R.plurals.numbers_count, settings.amount, settings.amount)
-    val mode = stringResource(settings.mode.labelRes)
-    val description = stringResource(R.string.home_current_settings_a11y, digits, numbers, mode)
+    val operation = stringResource(settings.operation.labelRes)
+    val description = stringResource(R.string.home_current_settings_a11y, digits, numbers, operation)
     val colors = MaterialTheme.colorScheme
 
     // One accessibility node reading "Current settings: 4 digits, 4 numbers, Addition only".
@@ -188,7 +188,7 @@ private fun SettingsChips(settings: GameSettings, raised: Color, modifier: Modif
     ) {
         Chip(digits, raised, colors.onPrimaryContainer)
         Chip(numbers, raised, colors.onPrimaryContainer)
-        Chip(mode, colors.tertiaryContainer, colors.onTertiaryContainer)
+        Chip(operation, colors.tertiaryContainer, colors.onTertiaryContainer)
     }
 }
 
@@ -245,7 +245,7 @@ private fun Actions(
 
 // ------------------------------------------------------------------ previews
 
-private val PreviewSettings = GameSettings(digits = 4, amount = 4, mode = GameMode.AdditionOnly)
+private val PreviewSettings = GameSettings(digits = 4, amount = 4, operation = Operation.Addition)
 
 @PreviewLightDark
 @PreviewScreenSizes
@@ -261,7 +261,7 @@ private fun HomeScreenPreview() {
 private fun HomeScreenFontScalePreview() {
     MentalArithmeticTheme {
         HomeScreen(
-            settings = PreviewSettings.copy(digits = 1, amount = 10, mode = GameMode.MayHaveNegative),
+            settings = PreviewSettings.copy(digits = 1, amount = 10, operation = Operation.Mixed),
             onPlayClick = {},
             onSettingsClick = {},
             animate = false,

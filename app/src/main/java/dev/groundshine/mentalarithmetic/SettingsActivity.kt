@@ -32,7 +32,7 @@ class SettingsActivity : ComponentActivity() {
                     onBack = ::finish,
                     onDigitsChange = viewModel::changeDigits,
                     onAmountChange = viewModel::changeAmount,
-                    onModeSelect = viewModel::selectMode,
+                    onOperationSelect = viewModel::selectOperation,
                 )
             }
         }

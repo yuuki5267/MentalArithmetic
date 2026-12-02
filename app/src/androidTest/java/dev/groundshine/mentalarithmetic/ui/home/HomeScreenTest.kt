@@ -8,7 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.groundshine.mentalarithmetic.R
-import dev.groundshine.mentalarithmetic.data.GameMode
+import dev.groundshine.mentalarithmetic.data.Operation
 import dev.groundshine.mentalarithmetic.data.GameSettings
 import dev.groundshine.mentalarithmetic.ui.theme.MentalArithmeticTheme
 import org.junit.Assert.assertEquals
@@ -25,7 +25,7 @@ class HomeScreenTest {
     private fun string(id: Int, vararg args: Any) = composeRule.activity.getString(id, *args)
 
     private fun setContent(
-        settings: GameSettings? = GameSettings(4, 1, GameMode.AdditionOnly),
+        settings: GameSettings? = GameSettings(4, 1, Operation.Addition),
         onPlay: () -> Unit = {},
         onSettings: () -> Unit = {},
     ) = composeRule.setContent {
@@ -60,7 +60,7 @@ class HomeScreenTest {
         setContent()
         composeRule.onNodeWithText("4 digits").assertIsDisplayed()
         composeRule.onNodeWithText("1 number").assertIsDisplayed()
-        composeRule.onNodeWithText(string(R.string.game_mode_addition)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.operation_addition)).assertIsDisplayed()
     }
 
     @Test
@@ -70,7 +70,7 @@ class HomeScreenTest {
             R.string.home_current_settings_a11y,
             "4 digits",
             "1 number",
-            string(R.string.game_mode_addition),
+            string(R.string.operation_addition),
         )
         composeRule.onNode(hasContentDescription(expected)).assertIsDisplayed()
     }

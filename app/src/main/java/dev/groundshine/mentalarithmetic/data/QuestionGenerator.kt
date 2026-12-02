@@ -20,13 +20,13 @@ object QuestionGenerator {
         val range = digitRange(settings.digits)
         fun next() = random.nextInt(range.first, range.last + 1)
 
-        return when (settings.mode) {
-            GameMode.AdditionOnly -> {
+        return when (settings.operation) {
+            Operation.Addition -> {
                 val numbers = List(settings.amount) { next() }
                 Question(numbers, numbers.sum())
             }
 
-            GameMode.Subtraction -> {
+            Operation.Subtraction -> {
                 // The first number is chosen so the result is a positive `digits`-digit number:
                 // first = result + everything subtracted.
                 val subtracted = List(settings.amount - 1) { next() }
@@ -35,13 +35,13 @@ object QuestionGenerator {
                 Question(listOf(first) + subtracted.map { -it }, result)
             }
 
-            GameMode.MayHaveNegative -> {
+            Operation.Mixed -> {
                 val numbers = List(settings.amount) { if (random.nextBoolean()) next() else -next() }
                 Question(numbers, numbers.sum())
             }
 
-            GameMode.Multiplication, GameMode.Division ->
-                error("${settings.mode} is not available yet") // unreachable: GameSettings rejects it
+            Operation.Multiplication, Operation.Division ->
+                error("${settings.operation} is not available yet") // unreachable: GameSettings rejects it
         }
     }
 

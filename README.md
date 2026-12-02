@@ -20,7 +20,7 @@ head, with as many digits and numbers as you can handle.
 
 **Practice mode**
 - Questions written out as a vertical sum, digits aligned by place value
-- Three game modes: **Addition**, **Subtraction** (always a positive result) and **Mixed** (positive
+- Three operations: **Addition**, **Subtraction** (always a positive result) and **Mixed** (positive
   and negative numbers); **Multiplication** and **Division** are coming soon
 - Choose **1–8 digits** per number and **up to 10 numbers** per question
 - Chunky on-screen keypad with a ± key for negative answers (hardware keyboards work too)
@@ -30,7 +30,7 @@ head, with as many digits and numbers as you can handle.
 - Shake and haptic feedback on a wrong answer, a bounce on a correct one
 
 **Settings**
-- Steppers that can't go out of range, a game-mode picker, and a **live preview** of a sample
+- Steppers that can't go out of range, an operation picker, and a **live preview** of a sample
   question
 - Every change is saved instantly; the main menu shows your current settings
 
@@ -60,7 +60,7 @@ head, with as many digits and numbers as you can handle.
 app/src/main/java/dev/groundshine/mentalarithmetic/
 ├── MainActivity.kt, SettingsActivity.kt, GameActivity.kt   thin hosts: wire ViewModels to screens
 ├── data/
-│   ├── GameSettings.kt          settings model + GameMode (limits and rules live here)
+│   ├── GameSettings.kt          settings model + Operation (limits and rules live here)
 │   ├── QuestionGenerator.kt     pure, deterministic question generation
 │   └── SettingsRepository.kt    interface + SharedPreferences implementation (Flow-based)
 └── ui/
