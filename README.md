@@ -50,7 +50,8 @@ head, with as many digits and numbers as you can handle.
 | Architecture | MVVM: stateless screens, `ViewModel` + `StateFlow`, repository |
 | Async | Kotlin coroutines and Flow |
 | State | `SavedStateHandle` (process death), `collectAsStateWithLifecycle` |
-| Persistence | SharedPreferences behind a repository interface |
+| Persistence | Preferences DataStore behind a repository interface (migrates old SharedPreferences) |
+| Dependency injection | Manual: one `AppContainer` owned by the `Application` |
 | Build | Gradle 9.6 with Kotlin DSL, version catalog, AGP 9.5, R8 for release builds |
 | Testing | JUnit 4, kotlinx-coroutines-test, Compose UI tests |
 
@@ -59,10 +60,12 @@ head, with as many digits and numbers as you can handle.
 ```
 app/src/main/java/dev/groundshine/mentalarithmetic/
 ├── MainActivity.kt, SettingsActivity.kt, GameActivity.kt   thin hosts: wire ViewModels to screens
+├── AppContainer.kt              Application + manual DI container (one instance of each dependency)
 ├── data/
 │   ├── GameSettings.kt          settings model + Operation (limits and rules live here)
 │   ├── QuestionGenerator.kt     pure, deterministic question generation
-│   └── SettingsRepository.kt    interface + SharedPreferences implementation (Flow-based)
+│   ├── SettingsDataStore.kt     DataStore setup: corruption handling, SharedPreferences migration
+│   └── SettingsRepository.kt    interface + DataStore implementation (Flow-based)
 └── ui/
     ├── home/                    main menu
     ├── settings/                Settings screen + ViewModel

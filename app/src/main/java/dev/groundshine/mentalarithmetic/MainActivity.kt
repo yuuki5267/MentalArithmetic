@@ -7,15 +7,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.groundshine.mentalarithmetic.data.SharedPreferencesSettingsRepository
 import dev.groundshine.mentalarithmetic.ui.home.HomeScreen
 import dev.groundshine.mentalarithmetic.ui.theme.MentalArithmeticTheme
 
 /** Launcher activity hosting the Compose main menu. */
 class MainActivity : ComponentActivity() {
 
-    // Created on first use, on the main thread only. Replaced by dependency injection in step 6.
-    private val settingsRepository by lazy(LazyThreadSafetyMode.NONE) { SharedPreferencesSettingsRepository(this) }
+    // One instance per process, owned by AppContainer.
+    private val settingsRepository get() = appContainer.settingsRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Transparent system bars with icon colours that follow light/dark mode; Scaffold insets

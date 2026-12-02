@@ -8,7 +8,6 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.groundshine.mentalarithmetic.data.SharedPreferencesSettingsRepository
 import dev.groundshine.mentalarithmetic.ui.game.FeedbackKind
 import dev.groundshine.mentalarithmetic.ui.game.GameActions
 import dev.groundshine.mentalarithmetic.ui.game.GameScreen
@@ -21,7 +20,7 @@ class GameActivity : ComponentActivity() {
 
     private val viewModel: GameViewModel by viewModels {
         GameViewModel.factory(
-            repository = SharedPreferencesSettingsRepository(applicationContext),
+            repository = appContainer.settingsRepository,
             // The ViewModel picks message variants by index; it only needs to know how many exist.
             feedbackVariants = FeedbackKind.entries.associateWith { resources.getStringArray(it.arrayRes).size },
         )
