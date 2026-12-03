@@ -34,8 +34,8 @@ android {
         targetSdk = 36
         // versionCode: integer Android compares to decide what counts as an update; +1 every release.
         // versionName: what people see.
-        versionCode = 3
-        versionName = "2.1.0"
+        versionCode = 4
+        versionName = "2.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
