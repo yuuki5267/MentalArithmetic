@@ -44,7 +44,7 @@ class SettingsMigrationTest {
             putString("gamemode", "May have negative value")
         }
 
-        val store = SettingsDataStore.create(context, scope, STORE_FILE, LEGACY_PREFS)
+        val store = DataStores.settings(context, scope, STORE_FILE, LEGACY_PREFS)
         val settings = DataStoreSettingsRepository(store).settings.first()
 
         assertEquals(GameSettings(digits = 6, amount = 3, operation = Operation.Mixed), settings)

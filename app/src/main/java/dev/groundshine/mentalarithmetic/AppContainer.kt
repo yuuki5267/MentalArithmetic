@@ -3,8 +3,10 @@ package dev.groundshine.mentalarithmetic
 import android.app.Activity
 import android.app.Application
 import android.content.Context
+import dev.groundshine.mentalarithmetic.data.BestScoreRepository
+import dev.groundshine.mentalarithmetic.data.DataStoreBestScoreRepository
 import dev.groundshine.mentalarithmetic.data.DataStoreSettingsRepository
-import dev.groundshine.mentalarithmetic.data.SettingsDataStore
+import dev.groundshine.mentalarithmetic.data.DataStores
 import dev.groundshine.mentalarithmetic.data.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +25,10 @@ class AppContainer(context: Context) {
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val settingsRepository: SettingsRepository =
-        DataStoreSettingsRepository(SettingsDataStore.create(context, applicationScope))
+        DataStoreSettingsRepository(DataStores.settings(context, applicationScope))
+
+    val bestScoreRepository: BestScoreRepository =
+        DataStoreBestScoreRepository(DataStores.scores(context, applicationScope))
 }
 
 /** Created by Android once per process, before any Activity; registered in the manifest. */

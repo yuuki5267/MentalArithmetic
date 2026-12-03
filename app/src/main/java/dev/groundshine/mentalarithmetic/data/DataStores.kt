@@ -13,25 +13,29 @@ import kotlinx.coroutines.CoroutineScope
 import java.io.File
 
 /**
- * Builds the DataStore that holds the player's settings.
+ * Builds the app's DataStores: one file for settings, one for best scores (different lifecycles:
+ * settings are configuration, scores are progress).
  *
  * DataStore allows exactly ONE active instance per file in a process (a second one throws), so the
- * app creates it once, in [dev.groundshine.mentalarithmetic.AppContainer]. [scope] runs its disk
- * work and must live as long as the store; cancelling it closes the store.
+ * app creates each once, in [dev.groundshine.mentalarithmetic.AppContainer]. `scope` runs a store's
+ * disk work and must live as long as the store; cancelling it closes the store.
  */
-object SettingsDataStore {
+object DataStores {
 
-    /** File name under the app's private `files/datastore/` folder (".preferences_pb" is added). */
-    const val FILE_NAME = "settings"
+    /** Settings file under the app's private `files/datastore/` folder (".preferences_pb" is added). */
+    const val SETTINGS_FILE = "settings"
+
+    /** Best High Score results. */
+    const val SCORES_FILE = "scores"
 
     /** SharedPreferences file used by version 2.0.0 and earlier, migrated on first read. */
     const val LEGACY_PREFS_NAME = "MyPrefs"
 
-    /** The production store: app-private file, plus a one-time import from [LEGACY_PREFS_NAME]. */
-    fun create(
+    /** Settings store, plus a one-time import from [LEGACY_PREFS_NAME]. */
+    fun settings(
         context: Context,
         scope: CoroutineScope,
-        fileName: String = FILE_NAME,
+        fileName: String = SETTINGS_FILE,
         legacyPrefsName: String = LEGACY_PREFS_NAME,
     ): DataStore<Preferences> {
         val appContext = context.applicationContext
@@ -44,14 +48,20 @@ object SettingsDataStore {
         )
     }
 
-    /** Same configuration with any file; used directly by JVM tests. */
+    /** Best-score store. */
+    fun scores(context: Context, scope: CoroutineScope, fileName: String = SCORES_FILE): DataStore<Preferences> {
+        val appContext = context.applicationContext
+        return create(scope = scope, produceFile = { appContext.preferencesDataStoreFile(fileName) })
+    }
+
+    /** Shared configuration with any file; used directly by JVM tests. */
     internal fun create(
         scope: CoroutineScope,
         migrations: List<DataMigration<Preferences>> = emptyList(),
         produceFile: () -> File,
     ): DataStore<Preferences> = PreferenceDataStoreFactory.create(
-        // An unreadable file (e.g. cut short by a crash mid-write) is replaced by defaults instead of
-        // failing every read forever. Settings are cheap to lose; a broken app is not.
+        // An unreadable file (e.g. cut short by a crash mid-write) is replaced by an empty one instead
+        // of failing every read forever. Losing a best score is bad; a broken app is worse.
         corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
         migrations = migrations,
         scope = scope,

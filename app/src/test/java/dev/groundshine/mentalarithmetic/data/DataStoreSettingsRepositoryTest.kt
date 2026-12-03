@@ -27,7 +27,7 @@ class DataStoreSettingsRepositoryTest {
 
     /** A store whose scope ends with the test, so the "one instance per file" rule is respected. */
     private fun TestScope.newStore(scope: CoroutineScope = backgroundScope): DataStore<Preferences> =
-        SettingsDataStore.create(scope) { file }
+        DataStores.create(scope) { file }
 
     @Test
     fun `empty store gives the defaults`() = runTest {

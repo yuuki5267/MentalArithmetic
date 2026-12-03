@@ -3,7 +3,11 @@
 
     <!-- Home (main menu) -->
     <string name="home_tagline">Train your mental math</string>
-    <string name="home_play">Play</string>
+    <string name="home_practice">Practice</string>
+    <string name="home_high_score">High Score</string>
+    <!-- Under the High Score button: best for the current settings -->
+    <string name="home_best">Best: %1$d</string>
+    <string name="home_no_best">No score yet</string>
     <string name="home_settings">Settings</string>
     <!-- Read by screen readers for the settings chips, e.g. "Current settings: 4 digits, 4 numbers, Addition" -->
     <string name="home_current_settings_a11y">Current settings: %1$s, %2$s, %3$s</string>
@@ -43,8 +47,9 @@
     <!-- Common -->
     <string name="action_back">Back</string>
 
-    <!-- Game (practice mode) -->
-    <string name="game_title">Practice</string>
+    <!-- Game -->
+    <string name="game_title_practice">Practice</string>
+    <string name="game_title_high_score">High Score</string>
     <string name="game_check">Check</string>
     <string name="game_next">Next</string>
     <string name="game_skip">Skip</string>
@@ -54,6 +59,16 @@
         <item quantity="other">%d chances left</item>
     </plurals>
     <string name="game_streak">Streak %1$d</string>
+    <string name="game_score">Score %1$d</string>
+
+    <!-- Game over (High Score) -->
+    <string name="game_over">Game over</string>
+    <string name="game_new_best">New best!</string>
+    <string name="game_over_your_score">Your score</string>
+    <string name="game_over_best">Best: %1$d</string>
+    <string name="game_play_again">Play again</string>
+    <string name="game_home">Home</string>
+
     <!-- Screen-reader labels -->
     <string name="game_your_answer">Your answer</string>
     <string name="game_no_answer_yet">Nothing typed yet</string>

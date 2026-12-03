@@ -1,10 +1,12 @@
 package dev.groundshine.mentalarithmetic.ui.game
 
 import androidx.annotation.ArrayRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,10 +27,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -69,6 +74,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.groundshine.mentalarithmetic.R
+import dev.groundshine.mentalarithmetic.data.PlayMode
 import dev.groundshine.mentalarithmetic.data.Question
 import dev.groundshine.mentalarithmetic.ui.components.ChunkyButton
 import dev.groundshine.mentalarithmetic.ui.components.MINUS
@@ -88,11 +94,13 @@ data class GameActions(
     val onCheck: () -> Unit = {},
     val onSkip: () -> Unit = {},
     val onNext: () -> Unit = {},
+    val onPlayAgain: () -> Unit = {},
 )
 
 /**
- * Practice game screen. Stateless: renders [state] and forwards input to [actions]. Also accepts a
- * hardware keyboard (digits, "-", Backspace, Enter), e.g. on Chromebooks or the emulator.
+ * Game screen for every [PlayMode]. Stateless: renders [state] and forwards input to [actions].
+ * Also accepts a hardware keyboard (digits, "-", Backspace, Enter), e.g. on Chromebooks or the
+ * emulator.
  *
  * @param animate shake/bounce feedback; off in tests and when the user disabled animations.
  */
@@ -105,7 +113,9 @@ fun GameScreen(
     animate: Boolean = true,
 ) {
     val background = MaterialTheme.colorScheme.playfulBackground
-    val round = (state as? GameUiState.Ready)?.round
+    val ready = state as? GameUiState.Ready
+    val round = ready?.round
+    val mode = ready?.mode ?: PlayMode.Practice
     val focusRequester = remember { FocusRequester() }
 
     Scaffold(
@@ -116,7 +126,7 @@ fun GameScreen(
         containerColor = background,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.game_title), fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(mode.titleRes), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = actions.onBack) {
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
@@ -126,7 +136,11 @@ fun GameScreen(
                     if (round != null) {
                         Hearts(round.chancesLeft)
                         Spacer(Modifier.width(12.dp))
-                        StreakChip(round.streak)
+                        if (mode.savesBestScore) {
+                            CounterChip(stringResource(R.string.game_score, round.score))
+                        } else {
+                            CounterChip(stringResource(R.string.game_streak, round.streak))
+                        }
                         Spacer(Modifier.width(12.dp))
                     }
                 },
@@ -145,7 +159,21 @@ fun GameScreen(
         ) {
             val wide = maxWidth > maxHeight && maxWidth >= 600.dp
             val short = maxHeight < 480.dp
-            if (wide) {
+            val best = ready.best // non-null here: round came from it
+            if (round.phase == RoundPhase.GameOver) {
+                // The keypad has nothing left to do: the summary takes its place.
+                if (wide) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        QuestionPanel(round, animate, compact = short, modifier = Modifier.weight(1f).fillMaxHeight())
+                        GameOverPanel(round, best, animate, compact = short, actions, Modifier.width(360.dp).fillMaxHeight())
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        QuestionPanel(round, animate, compact = false, modifier = Modifier.weight(1f).fillMaxWidth())
+                        GameOverPanel(round, best, animate, compact = false, actions, Modifier.fillMaxWidth())
+                    }
+                }
+            } else if (wide) {
                 // Landscape / tablets: question and Check/Next on the left, keypad on the right.
                 // (Keys can't shrink below Material's 48dp touch target, so the action button
                 // moves out of the keypad column to fit short landscape screens.)
@@ -181,11 +209,22 @@ private fun handleKey(event: KeyEvent, round: RoundState, actions: GameActions):
         char.isDigit() -> actions.onDigit(char.digitToInt())
         char == '-' -> actions.onToggleSign()
         event.key == Key.Backspace -> actions.onBackspace()
-        event.key == Key.Enter || event.key == Key.NumPadEnter -> if (round.isPlaying) actions.onCheck() else actions.onNext()
+        event.key == Key.Enter || event.key == Key.NumPadEnter -> when (round.phase) {
+            RoundPhase.Playing -> actions.onCheck()
+            RoundPhase.Correct, RoundPhase.Revealed -> actions.onNext()
+            RoundPhase.GameOver -> actions.onPlayAgain()
+        }
         else -> return false
     }
     return true
 }
+
+@get:StringRes
+private val PlayMode.titleRes: Int
+    get() = when (this) {
+        PlayMode.Practice -> R.string.game_title_practice
+        PlayMode.HighScore -> R.string.game_title_high_score
+    }
 
 @Composable
 private fun Hearts(chancesLeft: Int) {
@@ -203,11 +242,12 @@ private fun Hearts(chancesLeft: Int) {
     }
 }
 
+/** Streak (Practice) or score (High Score) in the top bar. */
 @Composable
-private fun StreakChip(streak: Int) {
+private fun CounterChip(text: String) {
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.tertiaryContainer) {
         Text(
-            text = stringResource(R.string.game_streak, streak),
+            text = text,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onTertiaryContainer,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -298,14 +338,14 @@ private fun numberStyleFor(rows: Int, compact: Boolean): TextStyle {
 private fun AnswerLine(round: RoundState, style: TextStyle, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val (text, color) = when (round.phase) {
-        RoundPhase.Revealed -> round.question.answer.toString().replace("-", MINUS) to colors.tertiary
+        RoundPhase.Revealed, RoundPhase.GameOver -> round.question.answer.toString().replace("-", MINUS) to colors.tertiary
         RoundPhase.Correct -> round.input.replace("-", MINUS) to colors.primary
         RoundPhase.Playing -> round.input.replace("-", MINUS).ifEmpty { "?" } to
             if (round.input.isEmpty()) colors.outline else colors.onSurface
     }
     val description = when (round.phase) {
-        RoundPhase.Revealed -> stringResource(R.string.game_answer_was, text)
-        else -> stringResource(R.string.game_your_answer) + ", " +
+        RoundPhase.Revealed, RoundPhase.GameOver -> stringResource(R.string.game_answer_was, text)
+        RoundPhase.Playing, RoundPhase.Correct -> stringResource(R.string.game_your_answer) + ", " +
             round.input.ifEmpty { stringResource(R.string.game_no_answer_yet) }
     }
     Text(
@@ -365,6 +405,104 @@ private fun ActionArea(round: RoundState, actions: GameActions, height: Dp, modi
     } else {
         ChunkyButton(onClick = actions.onNext, minHeight = height, modifier = modifier.fillMaxWidth()) {
             Text(stringResource(R.string.game_next), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** End of a High Score run: result, best, and the way back in (or out). */
+@Composable
+private fun GameOverPanel(
+    round: RoundState,
+    best: Int,
+    animate: Boolean,
+    compact: Boolean,
+    actions: GameActions,
+    modifier: Modifier = Modifier,
+) {
+    val motion = animate && !rememberReducedMotion()
+    val haptics = LocalHapticFeedback.current
+    val colors = MaterialTheme.colorScheme
+
+    // "New best!" arrives a moment after Game Over (once the save confirms it): pop the title then.
+    // Remembered initial value, so a restored screen (rotation) doesn't replay it.
+    val pop = remember { Animatable(1f) }
+    val initialNewBest = remember { round.isNewBest }
+    LaunchedEffect(round.isNewBest) {
+        if (!round.isNewBest || initialNewBest) return@LaunchedEffect
+        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        if (motion) {
+            pop.snapTo(1.4f)
+            pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+        }
+    }
+
+    val type = MaterialTheme.typography
+    val buttonHeight = if (compact) 48.dp else 56.dp
+    val playAgain = @Composable { buttonModifier: Modifier ->
+        ChunkyButton(onClick = actions.onPlayAgain, minHeight = buttonHeight, contentPadding = 12.dp, modifier = buttonModifier) {
+            Text(stringResource(R.string.game_play_again), style = type.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+    }
+    val home = @Composable { buttonModifier: Modifier ->
+        OutlinedButton(
+            onClick = actions.onBack,
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, colors.outlineVariant),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onPrimaryContainer),
+            modifier = buttonModifier.heightIn(min = buttonHeight),
+        ) {
+            Text(stringResource(R.string.game_home), style = type.titleMedium, maxLines = 1)
+        }
+    }
+
+    Surface(shape = RoundedCornerShape(28.dp), color = colors.playfulRaised, modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(if (compact) 16.dp else 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        ) {
+            Text(
+                text = stringResource(if (round.isNewBest) R.string.game_new_best else R.string.game_over),
+                style = if (compact) type.headlineSmall else type.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = if (round.isNewBest) colors.tertiary else colors.onPrimaryContainer,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+                    .semantics { liveRegion = LiveRegionMode.Assertive },
+            )
+            Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
+            Text(
+                text = stringResource(R.string.game_over_your_score),
+                style = type.labelLarge,
+                color = colors.onSurfaceVariant,
+            )
+            Text(
+                text = round.score.toString(),
+                style = (if (compact) type.displaySmall else type.displayMedium).tabularNumbers(),
+                fontWeight = FontWeight.ExtraBold,
+                color = colors.primary,
+            )
+            Text(
+                // The saved best can lag the save by a moment; never show a best below this run.
+                text = stringResource(R.string.game_over_best, maxOf(best, round.score)),
+                style = type.titleMedium,
+                color = colors.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
+            if (compact) {
+                // Short landscape screens: side by side, so both stay visible without scrolling.
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    home(Modifier.weight(1f))
+                    playAgain(Modifier.weight(1.4f))
+                }
+            } else {
+                playAgain(Modifier.fillMaxWidth())
+                Spacer(Modifier.height(4.dp))
+                home(Modifier.fillMaxWidth())
+            }
         }
     }
 }
@@ -463,6 +601,54 @@ private fun GameLandscapePreview() {
         GameScreen(
             state = GameUiState.Ready(
                 RoundState(PreviewQuestion, chancesLeft = 0, phase = RoundPhase.Revealed, feedback = Feedback(FeedbackKind.OutOfChances, 0)),
+            ),
+            actions = GameActions(),
+            animate = false,
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun GameHighScorePlayingPreview() {
+    MentalArithmeticTheme {
+        GameScreen(
+            state = GameUiState.Ready(
+                RoundState(PreviewQuestion, input = "53", chancesLeft = 1, score = 7, feedback = Feedback(FeedbackKind.Wrong, 0)),
+                mode = PlayMode.HighScore,
+                best = 12,
+            ),
+            actions = GameActions(),
+            animate = false,
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun GameOverNewBestPreview() {
+    MentalArithmeticTheme {
+        GameScreen(
+            state = GameUiState.Ready(
+                RoundState(PreviewQuestion, chancesLeft = 0, phase = RoundPhase.GameOver, score = 15, isNewBest = true),
+                mode = PlayMode.HighScore,
+                best = 15,
+            ),
+            actions = GameActions(),
+            animate = false,
+        )
+    }
+}
+
+@Preview(name = "Game over, landscape", device = "spec:width=891dp,height=411dp")
+@Composable
+private fun GameOverLandscapePreview() {
+    MentalArithmeticTheme {
+        GameScreen(
+            state = GameUiState.Ready(
+                RoundState(PreviewQuestion, chancesLeft = 0, phase = RoundPhase.GameOver, score = 4),
+                mode = PlayMode.HighScore,
+                best = 12,
             ),
             actions = GameActions(),
             animate = false,

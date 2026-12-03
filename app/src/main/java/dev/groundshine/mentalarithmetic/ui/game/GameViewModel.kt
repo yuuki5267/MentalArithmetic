@@ -7,14 +7,17 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.groundshine.mentalarithmetic.data.BestScoreRepository
+import dev.groundshine.mentalarithmetic.data.BestScores
 import dev.groundshine.mentalarithmetic.data.GameSettings
+import dev.groundshine.mentalarithmetic.data.PlayMode
 import dev.groundshine.mentalarithmetic.data.Question
 import dev.groundshine.mentalarithmetic.data.QuestionGenerator
 import dev.groundshine.mentalarithmetic.data.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
@@ -22,27 +25,41 @@ import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 /**
- * Practice mode: endless questions from the saved settings, 3 chances each, a session streak.
+ * Runs a game in the [PlayMode] given by the launching Intent ([KEY_PLAY_MODE]):
+ * - **Practice:** endless questions from the saved settings, 3 chances each, a session streak.
+ * - **High Score:** 3 hearts for the whole run; a wrong answer costs a heart and retries the same
+ *   question, a skip costs a heart; losing the last heart ends the run and saves a new best.
  *
- * All game rules live here as pure state transitions on [RoundState]; the screen only renders and
- * forwards taps. The round is mirrored into [SavedStateHandle], so it survives rotation and the
- * system killing the app in the background.
+ * All game rules live here as pure state transitions on [RoundState], driven by the mode's rules;
+ * the screen only renders and forwards taps. The round is mirrored into [SavedStateHandle], so it
+ * survives rotation and the system killing the app in the background.
  *
  * @param feedbackVariants how many message variants exist per [FeedbackKind] (from string-arrays).
  */
 class GameViewModel(
     private val savedStateHandle: SavedStateHandle,
     settingsRepository: SettingsRepository,
+    private val bestScoreRepository: BestScoreRepository,
     private val feedbackVariants: Map<FeedbackKind, Int>,
     private val random: Random = Random.Default,
 ) : ViewModel() {
 
-    private val state = MutableStateFlow<GameUiState>(GameUiState.Loading)
-    val uiState: StateFlow<GameUiState> = state.asStateFlow()
+    /** Intent extras arrive in the SavedStateHandle, so the mode survives process death too. */
+    val mode: PlayMode = PlayMode.fromName(savedStateHandle[KEY_PLAY_MODE])
+
+    private val round = MutableStateFlow<RoundState?>(null)
 
     /** Latest settings, so "Next" always uses what's saved now. */
     private val settings: StateFlow<GameSettings?> =
         settingsRepository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
+
+    private val bestScores: StateFlow<BestScores> =
+        bestScoreRepository.bestScores.stateIn(viewModelScope, SharingStarted.Eagerly, BestScores.None)
+
+    val uiState: StateFlow<GameUiState> = combine(round, settings, bestScores) { round, settings, best ->
+        if (round == null) GameUiState.Loading
+        else GameUiState.Ready(round, mode, best = settings?.let(best::of) ?: 0)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, GameUiState.Loading)
 
     /** Last variant shown per kind, so the same message never appears twice in a row. */
     private val lastVariant = mutableMapOf<FeedbackKind, Int>()
@@ -50,11 +67,11 @@ class GameViewModel(
     init {
         val restored = RoundStateSaver.restore(savedStateHandle)
         if (restored != null) {
-            state.value = GameUiState.Ready(restored)
+            round.value = restored // a restored GameOver was already submitted: don't publish() again
         } else {
             viewModelScope.launch {
                 val first = settings.filterNotNull().first()
-                publish(RoundState(question = QuestionGenerator.generate(first, random)))
+                publish(RoundState(question = newQuestion(first)))
             }
         }
     }
@@ -83,54 +100,86 @@ class GameViewModel(
         if (!round.canCheck) return@updatePlaying round
         // Long: a 10-digit entry can exceed Int; it's simply wrong then, never a crash.
         val guess = round.input.toLongOrNull()
-        when {
-            guess == round.question.answer.toLong() -> round.copy(
+        if (guess == round.question.answer.toLong()) {
+            return@updatePlaying round.copy(
                 phase = RoundPhase.Correct,
                 streak = round.streak + 1,
+                score = round.score + 1,
                 feedback = feedback(FeedbackKind.Correct),
             )
-
-            round.chancesLeft > 1 -> round.copy(
-                input = "",
-                chancesLeft = round.chancesLeft - 1,
-                wrongAttempts = round.wrongAttempts + 1,
-                feedback = feedback(FeedbackKind.Wrong),
-            )
-
-            else -> round.copy(
-                input = "",
-                chancesLeft = 0,
-                phase = RoundPhase.Revealed,
-                streak = 0,
-                wrongAttempts = round.wrongAttempts + 1,
-                feedback = feedback(FeedbackKind.OutOfChances),
-            )
+        }
+        val missed = round.copy(input = "", chancesLeft = round.chancesLeft - 1, wrongAttempts = round.wrongAttempts + 1)
+        when {
+            // Same question again, with one heart less.
+            missed.chancesLeft > 0 -> missed.copy(feedback = feedback(FeedbackKind.Wrong))
+            mode.heartsLastWholeRun -> missed.gameOver()
+            else -> missed.copy(phase = RoundPhase.Revealed, streak = 0, feedback = feedback(FeedbackKind.OutOfChances))
         }
     }
 
-    /** Gives up on this question: shows the answer and breaks the streak. */
+    /** Gives up on this question: shows the answer and breaks the streak. May cost a heart. */
     fun onSkip() = updatePlaying { round ->
-        round.copy(input = "", phase = RoundPhase.Revealed, streak = 0, feedback = feedback(FeedbackKind.Skipped))
+        val skipped = round.copy(
+            input = "",
+            streak = 0,
+            chancesLeft = if (mode.skipCostsHeart) round.chancesLeft - 1 else round.chancesLeft,
+        )
+        if (mode.heartsLastWholeRun && skipped.chancesLeft == 0) skipped.gameOver()
+        else skipped.copy(phase = RoundPhase.Revealed, feedback = feedback(FeedbackKind.Skipped))
     }
 
-    /** Starts the next question once the current round is over, keeping the streak. */
+    /** Starts the next question after a Correct or Revealed round, keeping the run's totals. */
     fun onNext() {
-        val round = (state.value as? GameUiState.Ready)?.round ?: return
-        if (round.isPlaying) return
-        val current = settings.value ?: return
-        publish(RoundState(question = QuestionGenerator.generate(current, random), streak = round.streak))
+        val current = round.value ?: return
+        if (current.phase != RoundPhase.Correct && current.phase != RoundPhase.Revealed) return
+        val settings = settings.value ?: return
+        publish(
+            RoundState(
+                question = newQuestion(settings),
+                chancesLeft = if (mode.heartsLastWholeRun) current.chancesLeft else RoundState.MAX_CHANCES,
+                streak = current.streak,
+                score = current.score,
+            ),
+        )
     }
+
+    /** Starts a fresh run after Game Over. */
+    fun onPlayAgain() {
+        if (round.value?.phase != RoundPhase.GameOver) return
+        val settings = settings.value ?: return
+        publish(RoundState(question = newQuestion(settings)))
+    }
+
+    private fun RoundState.gameOver() = copy(chancesLeft = 0, phase = RoundPhase.GameOver, streak = 0, feedback = null)
+
+    private fun newQuestion(settings: GameSettings): Question = QuestionGenerator.generate(settings, random)
 
     private inline fun updatePlaying(transform: (RoundState) -> RoundState) {
-        val round = (state.value as? GameUiState.Ready)?.round ?: return
-        if (!round.isPlaying) return
-        val updated = transform(round)
-        if (updated != round) publish(updated)
+        val current = round.value ?: return
+        if (!current.isPlaying) return
+        val updated = transform(current)
+        if (updated != current) publish(updated)
     }
 
-    private fun publish(round: RoundState) {
-        state.value = GameUiState.Ready(round)
-        RoundStateSaver.save(savedStateHandle, round)
+    private fun publish(updated: RoundState) {
+        val enteredGameOver = updated.phase == RoundPhase.GameOver && round.value?.phase != RoundPhase.GameOver
+        round.value = updated
+        RoundStateSaver.save(savedStateHandle, updated)
+        if (enteredGameOver && mode.savesBestScore) submitScore(updated.score)
+    }
+
+    /**
+     * Saves the run. "New best" comes from the repository's own atomic compare, not from the cached
+     * best on screen, which could be stale (or not loaded yet) at this moment.
+     */
+    private fun submitScore(score: Int) {
+        val settings = settings.value ?: return
+        viewModelScope.launch {
+            val isNewBest = bestScoreRepository.submit(settings, score)
+            val current = round.value
+            // Still on that Game Over screen (not already playing again): celebrate.
+            if (isNewBest && current?.phase == RoundPhase.GameOver) publish(current.copy(isNewBest = true))
+        }
     }
 
     private fun feedback(kind: FeedbackKind): Feedback {
@@ -145,12 +194,18 @@ class GameViewModel(
     private fun sign(negative: Boolean) = if (negative) "-" else ""
 
     companion object {
-        /** Manual construction until dependency injection is added. */
+        /** Intent extra (and SavedStateHandle key) holding the [PlayMode] name. */
+        const val KEY_PLAY_MODE = "playMode"
+
+        /** Manual construction; dependencies come from AppContainer. */
         fun factory(
-            repository: SettingsRepository,
+            settingsRepository: SettingsRepository,
+            bestScoreRepository: BestScoreRepository,
             feedbackVariants: Map<FeedbackKind, Int>,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { GameViewModel(createSavedStateHandle(), repository, feedbackVariants) }
+            initializer {
+                GameViewModel(createSavedStateHandle(), settingsRepository, bestScoreRepository, feedbackVariants)
+            }
         }
     }
 }
@@ -166,6 +221,8 @@ internal object RoundStateSaver {
     private const val CHANCES = "round.chances"
     private const val PHASE = "round.phase"
     private const val STREAK = "round.streak"
+    private const val SCORE = "round.score"
+    private const val NEW_BEST = "round.newBest"
     private const val FEEDBACK_KIND = "round.feedbackKind"
     private const val FEEDBACK_VARIANT = "round.feedbackVariant"
     private const val WRONG_ATTEMPTS = "round.wrongAttempts"
@@ -177,6 +234,8 @@ internal object RoundStateSaver {
         handle[CHANCES] = round.chancesLeft
         handle[PHASE] = round.phase.name
         handle[STREAK] = round.streak
+        handle[SCORE] = round.score
+        handle[NEW_BEST] = round.isNewBest
         handle[FEEDBACK_KIND] = round.feedback?.kind?.name
         handle[FEEDBACK_VARIANT] = round.feedback?.variant ?: 0
         handle[WRONG_ATTEMPTS] = round.wrongAttempts
@@ -196,6 +255,8 @@ internal object RoundStateSaver {
             chancesLeft = handle.get<Int>(CHANCES) ?: RoundState.MAX_CHANCES,
             phase = phase,
             streak = handle.get<Int>(STREAK) ?: 0,
+            score = handle.get<Int>(SCORE) ?: 0,
+            isNewBest = handle.get<Boolean>(NEW_BEST) ?: false,
             feedback = feedbackKind?.let { Feedback(it, handle.get<Int>(FEEDBACK_VARIANT) ?: 0) },
             wrongAttempts = handle.get<Int>(WRONG_ATTEMPTS) ?: 0,
         )

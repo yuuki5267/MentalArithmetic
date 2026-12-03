@@ -60,19 +60,23 @@ import dev.groundshine.mentalarithmetic.ui.theme.playfulBackground
 import dev.groundshine.mentalarithmetic.ui.theme.playfulRaised
 
 /** Number of elements that take part in the entrance animation (logo, title, tagline, chips, buttons). */
-private const val ENTRANCE_ITEMS = 6
+private const val ENTRANCE_ITEMS = 7
 
 /**
- * Main menu. Stateless: it renders [settings] and reports clicks; the caller decides what they do.
+ * Main menu. Stateless: it renders [settings] and [bestScore] and reports clicks; the caller decides
+ * what they do.
  *
  * @param settings current settings, or `null` while they are still loading (the chips are hidden).
+ * @param bestScore High Score best for exactly these settings (0 = none yet), `null` while loading.
  * @param animate plays the entrance and background motion. Previews and tests pass `false` for a
  *   static, fully visible screen; it's also forced off when the user disabled animations.
  */
 @Composable
 fun HomeScreen(
     settings: GameSettings?,
-    onPlayClick: () -> Unit,
+    bestScore: Int?,
+    onPracticeClick: () -> Unit,
+    onHighScoreClick: () -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
     animate: Boolean = true,
@@ -112,7 +116,15 @@ fun HomeScreen(
                 ) {
                     Header(settings, raised, progress, Modifier.widthIn(max = 420.dp).padding(top = 24.dp))
                     Spacer(Modifier.height(40.dp))
-                    Actions(onPlayClick, onSettingsClick, raised, progress, Modifier.widthIn(max = 420.dp))
+                    Actions(
+                        bestScore = bestScore,
+                        onPracticeClick = onPracticeClick,
+                        onHighScoreClick = onHighScoreClick,
+                        onSettingsClick = onSettingsClick,
+                        raised = raised,
+                        progress = progress,
+                        modifier = Modifier.widthIn(max = 420.dp),
+                    )
                 }
             }
         }
@@ -205,7 +217,9 @@ private fun Chip(text: String, container: Color, content: Color) {
 
 @Composable
 private fun Actions(
-    onPlayClick: () -> Unit,
+    bestScore: Int?,
+    onPracticeClick: () -> Unit,
+    onHighScoreClick: () -> Unit,
     onSettingsClick: () -> Unit,
     raised: Color,
     progress: () -> Float,
@@ -213,16 +227,42 @@ private fun Actions(
 ) {
     Column(modifier = modifier) {
         ChunkyButton(
-            onClick = onPlayClick,
+            onClick = onPracticeClick,
             modifier = Modifier
                 .fillMaxWidth()
                 .staggeredEntrance(4, progress),
         ) {
             Text(
-                stringResource(R.string.home_play),
+                stringResource(R.string.home_practice),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
             )
+        }
+        Spacer(Modifier.height(12.dp))
+        ChunkyButton(
+            onClick = onHighScoreClick,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            minHeight = 64.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .staggeredEntrance(5, progress),
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    stringResource(R.string.home_high_score),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                // Read as part of the button's label: "High Score, Best: 12".
+                if (bestScore != null) {
+                    Text(
+                        text = if (bestScore > 0) stringResource(R.string.home_best, bestScore)
+                        else stringResource(R.string.home_no_best),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
         }
         Spacer(Modifier.height(12.dp))
         OutlinedButton(
@@ -236,7 +276,7 @@ private fun Actions(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
-                .staggeredEntrance(5, progress),
+                .staggeredEntrance(6, progress),
         ) {
             Text(stringResource(R.string.home_settings), style = MaterialTheme.typography.titleMedium)
         }
@@ -252,7 +292,14 @@ private val PreviewSettings = GameSettings(digits = 4, amount = 4, operation = O
 @Composable
 private fun HomeScreenPreview() {
     MentalArithmeticTheme {
-        HomeScreen(settings = PreviewSettings, onPlayClick = {}, onSettingsClick = {}, animate = false)
+        HomeScreen(
+            settings = PreviewSettings,
+            bestScore = 12,
+            onPracticeClick = {},
+            onHighScoreClick = {},
+            onSettingsClick = {},
+            animate = false,
+        )
     }
 }
 
@@ -262,7 +309,9 @@ private fun HomeScreenFontScalePreview() {
     MentalArithmeticTheme {
         HomeScreen(
             settings = PreviewSettings.copy(digits = 1, amount = 10, operation = Operation.Mixed),
-            onPlayClick = {},
+            bestScore = 0,
+            onPracticeClick = {},
+            onHighScoreClick = {},
             onSettingsClick = {},
             animate = false,
         )

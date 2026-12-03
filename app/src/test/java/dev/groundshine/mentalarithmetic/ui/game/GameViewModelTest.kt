@@ -3,6 +3,8 @@ package dev.groundshine.mentalarithmetic.ui.game
 import androidx.lifecycle.SavedStateHandle
 import dev.groundshine.mentalarithmetic.data.Operation
 import dev.groundshine.mentalarithmetic.data.GameSettings
+import dev.groundshine.mentalarithmetic.data.PlayMode
+import dev.groundshine.mentalarithmetic.testing.FakeBestScoreRepository
 import dev.groundshine.mentalarithmetic.testing.FakeSettingsRepository
 import dev.groundshine.mentalarithmetic.testing.MainDispatcherRule
 import org.junit.Assert.assertEquals
@@ -26,13 +28,21 @@ class GameViewModelTest {
         FeedbackKind.Skipped to 2,
     )
 
+    private val bestScores = FakeBestScoreRepository()
+
     private fun viewModel(
         settings: GameSettings = GameSettings(3, 3, Operation.Addition),
         handle: SavedStateHandle = SavedStateHandle(),
         seed: Int = 1,
-    ) = GameViewModel(handle, FakeSettingsRepository(settings), variants, Random(seed))
+        mode: PlayMode? = null,
+        best: FakeBestScoreRepository = bestScores,
+    ): GameViewModel {
+        if (mode != null) handle[GameViewModel.KEY_PLAY_MODE] = mode.name // as the launching Intent would
+        return GameViewModel(handle, FakeSettingsRepository(settings), best, variants, Random(seed))
+    }
 
-    private val GameViewModel.round get() = (uiState.value as GameUiState.Ready).round
+    private val GameViewModel.ready get() = uiState.value as GameUiState.Ready
+    private val GameViewModel.round get() = ready.round
 
     /** Types [value] on the keypad (with "-" via the sign key). */
     private fun GameViewModel.type(value: Long) {
@@ -190,5 +200,136 @@ class GameViewModelTest {
                 vm.onNext(); previous = null
             }
         }
+    }
+
+    // ------------------------------------------------------------------ play modes
+
+    private val settings = GameSettings(3, 3, Operation.Addition)
+
+    private fun highScore(best: FakeBestScoreRepository = bestScores, handle: SavedStateHandle = SavedStateHandle()) =
+        viewModel(settings, handle = handle, mode = PlayMode.HighScore, best = best)
+
+    /** Plays [correct] questions right, then loses every heart. */
+    private fun GameViewModel.playRun(correct: Int) {
+        repeat(correct) { answerCorrectly(); onNext() }
+        while (round.isPlaying) answerWrongly()
+    }
+
+    @Test
+    fun `practice is the mode when the Intent names none`() {
+        assertEquals(PlayMode.Practice, viewModel().mode)
+        assertEquals(PlayMode.Practice, viewModel(mode = PlayMode.Practice).ready.mode)
+    }
+
+    @Test
+    fun `practice never ends and skipping is free`() {
+        val vm = viewModel(mode = PlayMode.Practice)
+        vm.onSkip()
+        assertEquals(RoundState.MAX_CHANCES, vm.round.chancesLeft)
+        vm.onNext()
+        repeat(3) { vm.answerWrongly() }
+        assertEquals(RoundPhase.Revealed, vm.round.phase)
+        vm.onNext()
+        assertEquals("hearts refill every question", RoundState.MAX_CHANCES, vm.round.chancesLeft)
+        assertTrue(bestScores.submissions.isEmpty())
+    }
+
+    @Test
+    fun `high score - a wrong answer costs a heart and retries the same question`() {
+        val vm = highScore()
+        val question = vm.round.question
+        vm.answerWrongly()
+        assertEquals(RoundPhase.Playing, vm.round.phase)
+        assertEquals(question, vm.round.question)
+        assertEquals(RoundState.MAX_CHANCES - 1, vm.round.chancesLeft)
+    }
+
+    @Test
+    fun `high score - hearts and score carry over to the next question`() {
+        val vm = highScore()
+        vm.answerWrongly()
+        vm.answerCorrectly()
+        vm.onNext()
+        assertEquals(RoundState.MAX_CHANCES - 1, vm.round.chancesLeft)
+        assertEquals(1, vm.round.score)
+        assertEquals(RoundPhase.Playing, vm.round.phase)
+    }
+
+    @Test
+    fun `high score - losing the last heart ends the run and saves a new best`() {
+        val vm = highScore()
+        vm.playRun(correct = 4)
+        assertEquals(RoundPhase.GameOver, vm.round.phase)
+        assertEquals(0, vm.round.chancesLeft)
+        assertEquals(4, vm.round.score)
+        assertEquals(listOf(settings to 4), bestScores.submissions)
+        assertTrue(vm.round.isNewBest)
+        assertEquals("best on screen follows the save", 4, vm.ready.best)
+    }
+
+    @Test
+    fun `high score - a run below the saved best is not a new best`() {
+        val vm = highScore(best = FakeBestScoreRepository(mapOf(settings to 10)))
+        assertEquals(10, vm.ready.best)
+        vm.playRun(correct = 3)
+        assertEquals(RoundPhase.GameOver, vm.round.phase)
+        assertFalse(vm.round.isNewBest)
+        assertEquals(10, vm.ready.best)
+    }
+
+    @Test
+    fun `high score - a run with no correct answers is never a best`() {
+        val vm = highScore()
+        vm.playRun(correct = 0)
+        assertEquals(RoundPhase.GameOver, vm.round.phase)
+        assertFalse(vm.round.isNewBest)
+    }
+
+    @Test
+    fun `high score - skip costs a heart and ends the run on the last one`() {
+        val vm = highScore()
+        vm.onSkip()
+        assertEquals(RoundPhase.Revealed, vm.round.phase)
+        assertEquals(2, vm.round.chancesLeft)
+        vm.onNext(); vm.onSkip(); vm.onNext()
+        vm.onSkip()
+        assertEquals(RoundPhase.GameOver, vm.round.phase)
+    }
+
+    @Test
+    fun `high score - nothing but play again works after game over`() {
+        val vm = highScore()
+        vm.playRun(correct = 2)
+        val over = vm.round
+        vm.onDigit(1); vm.onCheck(); vm.onSkip(); vm.onNext()
+        assertEquals(over, vm.round)
+
+        vm.onPlayAgain()
+        assertEquals(RoundPhase.Playing, vm.round.phase)
+        assertEquals(RoundState.MAX_CHANCES, vm.round.chancesLeft)
+        assertEquals(0, vm.round.score)
+        assertFalse(vm.round.isNewBest)
+    }
+
+    @Test
+    fun `high score - play again is ignored while a run is going`() {
+        val vm = highScore()
+        vm.answerCorrectly()
+        val before = vm.round
+        vm.onPlayAgain()
+        assertEquals(before, vm.round)
+    }
+
+    @Test
+    fun `high score - a restored game over is not submitted twice`() {
+        val handle = SavedStateHandle()
+        highScore(handle = handle).playRun(correct = 5)
+        assertEquals(1, bestScores.submissions.size)
+
+        val restored = highScore(handle = handle)
+        assertEquals(RoundPhase.GameOver, restored.round.phase)
+        assertEquals(5, restored.round.score)
+        assertTrue(restored.round.isNewBest)
+        assertEquals(1, bestScores.submissions.size)
     }
 }

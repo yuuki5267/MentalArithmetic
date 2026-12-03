@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.groundshine.mentalarithmetic.R
+import dev.groundshine.mentalarithmetic.data.PlayMode
 import dev.groundshine.mentalarithmetic.data.Question
 import dev.groundshine.mentalarithmetic.ui.theme.MentalArithmeticTheme
 import org.junit.Assert.assertEquals
@@ -37,10 +38,12 @@ class GameScreenTest {
         onCheck = { events += "check" },
         onSkip = { events += "skip" },
         onNext = { events += "next" },
+        onPlayAgain = { events += "playAgain" },
+        onBack = { events += "back" },
     )
 
-    private fun setContent(round: RoundState) = composeRule.setContent {
-        MentalArithmeticTheme { GameScreen(GameUiState.Ready(round), actions, animate = false) }
+    private fun setContent(round: RoundState, mode: PlayMode = PlayMode.Practice, best: Int = 0) = composeRule.setContent {
+        MentalArithmeticTheme { GameScreen(GameUiState.Ready(round, mode, best), actions, animate = false) }
     }
 
     private fun key(label: String) = composeRule.onNode(hasText(label) and hasClickAction())
@@ -98,5 +101,46 @@ class GameScreenTest {
         setContent(RoundState(question, chancesLeft = 1))
         val expected = composeRule.activity.resources.getQuantityString(R.plurals.game_chances_left, 1, 1)
         composeRule.onNode(hasContentDescription(expected)).assertIsDisplayed()
+    }
+
+    @Test
+    fun practiceShowsTheStreak() {
+        setContent(RoundState(question, streak = 4))
+        composeRule.onNodeWithText(string(R.string.game_title_practice)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.game_streak, 4)).assertIsDisplayed()
+    }
+
+    @Test
+    fun highScoreShowsTheScore() {
+        setContent(RoundState(question, score = 6, streak = 2), mode = PlayMode.HighScore)
+        composeRule.onNodeWithText(string(R.string.game_title_high_score)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.game_score, 6)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.game_streak, 2)).assertDoesNotExist()
+    }
+
+    @Test
+    fun gameOverReplacesTheKeypadWithTheResult() {
+        setContent(RoundState(question, chancesLeft = 0, phase = RoundPhase.GameOver, score = 9), PlayMode.HighScore, best = 12)
+        composeRule.onNodeWithText(string(R.string.game_over)).assertIsDisplayed()
+        composeRule.onNodeWithText("9").assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.game_over_best, 12)).assertIsDisplayed()
+        composeRule.onNode(hasContentDescription(string(R.string.game_answer_was, "84"))).assertIsDisplayed()
+        key("7").assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.game_check)).assertDoesNotExist()
+    }
+
+    @Test
+    fun gameOverCelebratesANewBest() {
+        setContent(RoundState(question, chancesLeft = 0, phase = RoundPhase.GameOver, score = 15, isNewBest = true), PlayMode.HighScore, best = 15)
+        composeRule.onNodeWithText(string(R.string.game_new_best)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.game_over)).assertDoesNotExist()
+    }
+
+    @Test
+    fun gameOverButtonsReportClicks() {
+        setContent(RoundState(question, chancesLeft = 0, phase = RoundPhase.GameOver, score = 3), PlayMode.HighScore)
+        key(string(R.string.game_play_again)).performClick()
+        key(string(R.string.game_home)).performClick()
+        assertEquals(listOf("playAgain", "back"), events)
     }
 }

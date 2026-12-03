@@ -5,16 +5,20 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.groundshine.mentalarithmetic.data.PlayMode
 import dev.groundshine.mentalarithmetic.ui.home.HomeScreen
+import dev.groundshine.mentalarithmetic.ui.home.HomeViewModel
 import dev.groundshine.mentalarithmetic.ui.theme.MentalArithmeticTheme
 
 /** Launcher activity hosting the Compose main menu. */
 class MainActivity : ComponentActivity() {
 
-    // One instance per process, owned by AppContainer.
-    private val settingsRepository get() = appContainer.settingsRepository
+    private val viewModel: HomeViewModel by viewModels {
+        HomeViewModel.factory(appContainer.settingsRepository, appContainer.bestScoreRepository)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Transparent system bars with icon colours that follow light/dark mode; Scaffold insets
@@ -24,13 +28,15 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             MentalArithmeticTheme {
-                // Collects only while the activity is at least STARTED, so returning from
-                // Settings re-reads the latest values.
-                val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = null)
+                // Collects only while the activity is at least STARTED; DataStore flows push every
+                // change, so a new best or a settings change shows up on return.
+                val state by viewModel.uiState.collectAsStateWithLifecycle()
 
                 HomeScreen(
-                    settings = settings,
-                    onPlayClick = { startActivity(Intent(this, GameActivity::class.java)) },
+                    settings = state?.settings,
+                    bestScore = state?.bestScore,
+                    onPracticeClick = { startActivity(GameActivity.intent(this, PlayMode.Practice)) },
+                    onHighScoreClick = { startActivity(GameActivity.intent(this, PlayMode.HighScore)) },
                     onSettingsClick = { startActivity(Intent(this, SettingsActivity::class.java)) },
                 )
             }

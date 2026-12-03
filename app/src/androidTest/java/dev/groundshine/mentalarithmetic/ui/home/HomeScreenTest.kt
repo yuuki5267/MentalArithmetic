@@ -26,13 +26,17 @@ class HomeScreenTest {
 
     private fun setContent(
         settings: GameSettings? = GameSettings(4, 1, Operation.Addition),
-        onPlay: () -> Unit = {},
+        bestScore: Int? = 0,
+        onPractice: () -> Unit = {},
+        onHighScore: () -> Unit = {},
         onSettings: () -> Unit = {},
     ) = composeRule.setContent {
         MentalArithmeticTheme {
             HomeScreen(
                 settings = settings,
-                onPlayClick = onPlay,
+                bestScore = bestScore,
+                onPracticeClick = onPractice,
+                onHighScoreClick = onHighScore,
                 onSettingsClick = onSettings,
                 animate = false,
             )
@@ -40,10 +44,10 @@ class HomeScreenTest {
     }
 
     @Test
-    fun playButtonReportsClick() {
+    fun practiceButtonReportsClick() {
         var clicks = 0
-        setContent(onPlay = { clicks++ })
-        composeRule.onNodeWithText(string(R.string.home_play)).performClick()
+        setContent(onPractice = { clicks++ })
+        composeRule.onNodeWithText(string(R.string.home_practice)).performClick()
         assertEquals(1, clicks)
     }
 
@@ -79,6 +83,26 @@ class HomeScreenTest {
     fun chipsHiddenWhileLoading() {
         setContent(settings = null)
         composeRule.onNodeWithText("4 digits").assertDoesNotExist()
-        composeRule.onNodeWithText(string(R.string.home_play)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.home_practice)).assertIsDisplayed()
+    }
+
+    @Test
+    fun highScoreButtonReportsClick() {
+        var clicks = 0
+        setContent(onHighScore = { clicks++ })
+        composeRule.onNodeWithText(string(R.string.home_high_score)).performClick()
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun highScoreButtonShowsTheBestForTheseSettings() {
+        setContent(bestScore = 23)
+        composeRule.onNodeWithText(string(R.string.home_best, 23)).assertIsDisplayed()
+    }
+
+    @Test
+    fun highScoreButtonInvitesAFirstScore() {
+        setContent(bestScore = 0)
+        composeRule.onNodeWithText(string(R.string.home_no_best)).assertIsDisplayed()
     }
 }
