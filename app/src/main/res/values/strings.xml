@@ -79,17 +79,42 @@
         Feedback messages: one is picked at random each time (never the same twice in a row).
         Add, remove or reword freely; every item must stand alone (no placeholders).
     -->
+    <!-- Correct answers, by streak tier: 1–5 in a row, 6–10, 11 and more. Compliments grow with it. -->
     <string-array name="feedback_correct">
         <item>Nice one!</item>
         <item>Spot on!</item>
         <item>You nailed it!</item>
         <item>Brain power!</item>
         <item>Correct, keep it up!</item>
-        <item>Too easy for you!</item>
-        <item>Math wizard!</item>
+        <item>Well done!</item>
+        <item>Good thinking!</item>
         <item>Boom, correct!</item>
         <item>Sharp as ever!</item>
         <item>That’s the one!</item>
+    </string-array>
+    <string-array name="feedback_correct_great">
+        <item>You’re on fire!</item>
+        <item>Hot streak!</item>
+        <item>On a roll!</item>
+        <item>Look at you go!</item>
+        <item>Too easy for you!</item>
+        <item>Can’t miss today!</item>
+        <item>Unstoppable!</item>
+        <item>Smooth as butter!</item>
+        <item>Keep that streak alive!</item>
+        <item>Your brain is warmed up!</item>
+    </string-array>
+    <string-array name="feedback_correct_amazing">
+        <item>Math wizard!</item>
+        <item>Human calculator!</item>
+        <item>Legendary!</item>
+        <item>Absolute genius!</item>
+        <item>Off the charts!</item>
+        <item>Mental math master!</item>
+        <item>Pure brilliance!</item>
+        <item>Mind-blowing!</item>
+        <item>Calculators are jealous!</item>
+        <item>Is this even hard for you?</item>
     </string-array>
     <string-array name="feedback_wrong">
         <item>So close, try again!</item>

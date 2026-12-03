@@ -41,11 +41,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -71,6 +73,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.groundshine.mentalarithmetic.R
@@ -83,6 +87,7 @@ import dev.groundshine.mentalarithmetic.ui.motion.rememberReducedMotion
 import dev.groundshine.mentalarithmetic.ui.theme.MentalArithmeticTheme
 import dev.groundshine.mentalarithmetic.ui.theme.playfulBackground
 import dev.groundshine.mentalarithmetic.ui.theme.playfulRaised
+import dev.groundshine.mentalarithmetic.ui.theme.streakColors
 import dev.groundshine.mentalarithmetic.ui.theme.tabularNumbers
 
 /** Every action the game screen can report. Grouped so the screen's signature stays readable. */
@@ -339,7 +344,7 @@ private fun AnswerLine(round: RoundState, style: TextStyle, modifier: Modifier =
     val colors = MaterialTheme.colorScheme
     val (text, color) = when (round.phase) {
         RoundPhase.Revealed, RoundPhase.GameOver -> round.question.answer.toString().replace("-", MINUS) to colors.tertiary
-        RoundPhase.Correct -> round.input.replace("-", MINUS) to colors.primary
+        RoundPhase.Correct -> round.input.replace("-", MINUS) to StreakTier.of(round.streak).color
         RoundPhase.Playing -> round.input.replace("-", MINUS).ifEmpty { "?" } to
             if (round.input.isEmpty()) colors.outline else colors.onSurface
     }
@@ -366,7 +371,8 @@ private fun FeedbackMessage(round: RoundState) {
     val messages = stringArrayResource(feedback.kind.arrayRes)
     val message = messages[feedback.variant.coerceIn(messages.indices)]
     val color = when (feedback.kind) {
-        FeedbackKind.Correct -> MaterialTheme.colorScheme.primary
+        FeedbackKind.Correct, FeedbackKind.CorrectGreat, FeedbackKind.CorrectAmazing ->
+            (StreakTier.of(feedback.kind) ?: StreakTier.Good).color
         FeedbackKind.Wrong, FeedbackKind.OutOfChances -> MaterialTheme.colorScheme.tertiary
         FeedbackKind.Skipped -> MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -380,10 +386,22 @@ private fun FeedbackMessage(round: RoundState) {
     )
 }
 
+/** The theme colour of a correct answer in this tier (answer digits and compliment). */
+private val StreakTier.color: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = when (this) {
+        StreakTier.Good -> MaterialTheme.streakColors.good
+        StreakTier.Great -> MaterialTheme.streakColors.great
+        StreakTier.Amazing -> MaterialTheme.streakColors.amazing
+    }
+
 @get:ArrayRes
 internal val FeedbackKind.arrayRes: Int
     get() = when (this) {
         FeedbackKind.Correct -> R.array.feedback_correct
+        FeedbackKind.CorrectGreat -> R.array.feedback_correct_great
+        FeedbackKind.CorrectAmazing -> R.array.feedback_correct_amazing
         FeedbackKind.Wrong -> R.array.feedback_wrong
         FeedbackKind.OutOfChances -> R.array.feedback_out_of_chances
         FeedbackKind.Skipped -> R.array.feedback_skipped
@@ -580,13 +598,24 @@ private fun GamePlayingPreview() {
     }
 }
 
-@Preview(name = "Correct")
+private class StreakTierProvider : PreviewParameterProvider<StreakTier> {
+    override val values = StreakTier.entries.asSequence()
+}
+
+/** One correct answer per streak tier, light and dark: the colours side by side. */
+@PreviewLightDark
 @Composable
-private fun GameCorrectPreview() {
+private fun GameCorrectPreview(@PreviewParameter(StreakTierProvider::class) tier: StreakTier) {
     MentalArithmeticTheme {
         GameScreen(
             state = GameUiState.Ready(
-                RoundState(PreviewQuestion, input = "5354", phase = RoundPhase.Correct, streak = 4, feedback = Feedback(FeedbackKind.Correct, 0)),
+                RoundState(
+                    PreviewQuestion,
+                    input = "5354",
+                    phase = RoundPhase.Correct,
+                    streak = tier.minStreak,
+                    feedback = Feedback(tier.feedbackKind, 0),
+                ),
             ),
             actions = GameActions(),
             animate = false,

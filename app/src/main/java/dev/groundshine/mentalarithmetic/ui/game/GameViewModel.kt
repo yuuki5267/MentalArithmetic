@@ -101,11 +101,12 @@ class GameViewModel(
         // Long: a 10-digit entry can exceed Int; it's simply wrong then, never a crash.
         val guess = round.input.toLongOrNull()
         if (guess == round.question.answer.toLong()) {
+            val streak = round.streak + 1
             return@updatePlaying round.copy(
                 phase = RoundPhase.Correct,
-                streak = round.streak + 1,
+                streak = streak,
                 score = round.score + 1,
-                feedback = feedback(FeedbackKind.Correct),
+                feedback = feedback(StreakTier.of(streak).feedbackKind),
             )
         }
         val missed = round.copy(input = "", chancesLeft = round.chancesLeft - 1, wrongAttempts = round.wrongAttempts + 1)

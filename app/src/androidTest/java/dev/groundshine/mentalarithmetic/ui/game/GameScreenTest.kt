@@ -17,6 +17,7 @@ import dev.groundshine.mentalarithmetic.data.PlayMode
 import dev.groundshine.mentalarithmetic.data.Question
 import dev.groundshine.mentalarithmetic.ui.theme.MentalArithmeticTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -94,6 +95,25 @@ class GameScreenTest {
         setContent(RoundState(question, chancesLeft = 2, feedback = Feedback(FeedbackKind.Wrong, 1)))
         val expected = composeRule.activity.resources.getStringArray(R.array.feedback_wrong)[1]
         composeRule.onNodeWithText(expected).assertIsDisplayed()
+    }
+
+    @Test
+    fun everyStreakTierShowsItsOwnCompliments() {
+        // Every tier's kind maps to a real, non-empty string-array (a missing one would crash here).
+        val resources = composeRule.activity.resources
+        StreakTier.entries.forEach { tier ->
+            assertTrue(tier.name, resources.getStringArray(tier.feedbackKind.arrayRes).isNotEmpty())
+        }
+        setContent(
+            RoundState(
+                question,
+                input = "84",
+                phase = RoundPhase.Correct,
+                streak = 11,
+                feedback = Feedback(FeedbackKind.CorrectAmazing, 2),
+            ),
+        )
+        composeRule.onNodeWithText(resources.getStringArray(R.array.feedback_correct_amazing)[2]).assertIsDisplayed()
     }
 
     @Test

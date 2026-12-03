@@ -37,8 +37,31 @@ enum class RoundPhase {
     GameOver,
 }
 
-/** One kind of feedback message; the UI maps each to a string-array of variants. */
-enum class FeedbackKind { Correct, Wrong, OutOfChances, Skipped }
+/**
+ * One kind of feedback message; the UI maps each to a string-array of variants. A correct answer has
+ * one kind per [StreakTier], so the compliments get bigger as the streak grows.
+ */
+enum class FeedbackKind { Correct, CorrectGreat, CorrectAmazing, Wrong, OutOfChances, Skipped }
+
+/**
+ * How hot the current streak is. Drives the wording and colour of a correct answer.
+ *
+ * @param minStreak the streak (including the answer just given) at which this tier starts.
+ */
+enum class StreakTier(val minStreak: Int, val feedbackKind: FeedbackKind) {
+    Good(1, FeedbackKind.Correct),
+    Great(6, FeedbackKind.CorrectGreat),
+    Amazing(11, FeedbackKind.CorrectAmazing),
+    ;
+
+    companion object {
+        /** The highest tier [streak] has reached; [Good] for anything below the first threshold. */
+        fun of(streak: Int): StreakTier = entries.lastOrNull { streak >= it.minStreak } ?: Good
+
+        /** The tier a correct-answer [kind] belongs to, or null for other kinds of feedback. */
+        fun of(kind: FeedbackKind): StreakTier? = entries.firstOrNull { it.feedbackKind == kind }
+    }
+}
 
 /** Which message to show: a [kind] plus the index of the variant within that kind's list. */
 data class Feedback(val kind: FeedbackKind, val variant: Int)
@@ -51,7 +74,10 @@ data class RoundState(
     /** Hearts left: for this question (Practice) or for the whole run (High Score). */
     val chancesLeft: Int = MAX_CHANCES,
     val phase: RoundPhase = RoundPhase.Playing,
-    /** Correct answers in a row; a miss or skip resets it. Shown in Practice. */
+    /**
+     * Questions solved in a row; running out of chances or skipping resets it (a wrong attempt that
+     * still leaves a heart doesn't). Shown in Practice; sets the [StreakTier] in both modes.
+     */
     val streak: Int = 0,
     /** Correct answers this run; never reset until a new run. Shown in High Score. */
     val score: Int = 0,

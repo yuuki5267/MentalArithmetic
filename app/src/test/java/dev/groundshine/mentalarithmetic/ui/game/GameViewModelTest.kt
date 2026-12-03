@@ -23,6 +23,8 @@ class GameViewModelTest {
 
     private val variants = mapOf(
         FeedbackKind.Correct to 10,
+        FeedbackKind.CorrectGreat to 10,
+        FeedbackKind.CorrectAmazing to 10,
         FeedbackKind.Wrong to 7,
         FeedbackKind.OutOfChances to 4,
         FeedbackKind.Skipped to 2,
@@ -96,6 +98,42 @@ class GameViewModelTest {
         val vm = viewModel()
         vm.answerCorrectly()
         assertEquals(RoundPhase.Correct, vm.round.phase)
+        assertEquals(1, vm.round.streak)
+        assertEquals(FeedbackKind.Correct, vm.round.feedback?.kind)
+    }
+
+    /** Answers [count] questions correctly, returning the feedback kind of each. */
+    private fun GameViewModel.solve(count: Int): List<FeedbackKind?> = List(count) {
+        answerCorrectly()
+        round.feedback?.kind.also { onNext() }
+    }
+
+    @Test
+    fun `compliments grow with the streak`() {
+        val kinds = viewModel().solve(12)
+        assertEquals(List(5) { FeedbackKind.Correct }, kinds.subList(0, 5))
+        assertEquals(List(5) { FeedbackKind.CorrectGreat }, kinds.subList(5, 10))
+        assertEquals(List(2) { FeedbackKind.CorrectAmazing }, kinds.subList(10, 12))
+    }
+
+    @Test
+    fun `compliments grow in High Score too`() {
+        val kinds = viewModel(mode = PlayMode.HighScore).solve(11)
+        assertEquals(FeedbackKind.CorrectGreat, kinds[5])
+        assertEquals(FeedbackKind.CorrectAmazing, kinds[10])
+    }
+
+    @Test
+    fun `a fixed typo keeps the tier, a skip drops back to the first`() {
+        val vm = viewModel()
+        vm.solve(6)
+        vm.answerWrongly() // a heart is left: the streak survives
+        vm.answerCorrectly()
+        assertEquals(7, vm.round.streak)
+        assertEquals(FeedbackKind.CorrectGreat, vm.round.feedback?.kind)
+
+        vm.onNext(); vm.onSkip(); vm.onNext()
+        vm.answerCorrectly()
         assertEquals(1, vm.round.streak)
         assertEquals(FeedbackKind.Correct, vm.round.feedback?.kind)
     }

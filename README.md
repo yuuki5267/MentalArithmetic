@@ -34,7 +34,8 @@ as many digits and numbers as you can handle. Practice at your own pace, or chas
 - Chunky on-screen keypad with a ± key for negative answers (hardware keyboards work too)
 - Hearts in the top bar, with a **streak** (Practice) or **score** (High Score) counter; **Skip** and **Next**
 - The correct answer is revealed when you run out of chances or skip
-- Encouraging feedback, picked at random so it never repeats twice in a row
+- Encouraging feedback, picked at random so it never repeats twice in a row. Compliments grow with
+  your streak and change colour: green for 1–5 in a row, blue for 6–10, purple from 11
 - Shake and haptic feedback on a wrong answer, a bounce on a correct one
 
 **Settings**
